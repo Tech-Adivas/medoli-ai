@@ -1,0 +1,183 @@
+# medora-monorepo/gradle/libraries.versions.toml
+# Centralized dependency and plugin versions
+
+[versions]
+# Kotlin
+kotlin = "1.9.22" # Compatible with Java 21 and latest KMP features
+
+# Spring Boot
+springBoot = "3.2.5"
+springDependencyManagement = "1.1.4"
+
+# Database
+postgresql = "42.7.3"
+
+# JWT
+jjwt = "0.11.5"
+
+# Ktor (for KMP frontend)
+ktor = "2.3.9"
+
+# Kotlinx Coroutines
+kotlinxCoroutines = "1.8.0"
+
+# Kotlinx Serialization
+kotlinxSerializationJson = "1.6.3"
+
+# Android
+androidGradlePlugin = "8.2.0" # Latest stable AGP (ensure compatibility with your Gradle version)
+androidCompileSdk = "34"      # Latest Android API level
+androidMinSdk = "24"          # Minimum supported Android API level
+
+# Jetpack Compose (for Android UI, if using)
+composeBom = "2023.08.00" # Compose Bill of Materials
+androidxActivityCompose = "1.8.2" # AndroidX Activity for Compose
+
+# Medical AI and ML Libraries
+tensorflowLite = "2.14.0"
+opencv = "4.8.1.78"
+room = "2.6.1"
+workManager = "2.9.0"
+biometric = "1.1.0"
+
+# Speech Recognition and TTS
+speechRecognition = "1.0.0"
+textToSpeech = "1.0.0"
+
+# Offline Storage and Sync
+sqlDelight = "1.5.5"
+multiplatformSettings = "1.0.0"
+
+# Image Processing and Camera
+camerax = "1.3.1"
+mlKit = "17.0.3"
+
+# WebRTC for Telemedicine
+webrtc = "1.0.32006"
+
+# File Storage and Compression
+zip4j = "2.11.5"
+apacheCommonsCompress = "1.25.0"
+
+[libraries]
+# Kotlin
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
+kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8" } # Still useful for some older APIs, even with newer JVM
+
+# Spring Boot
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
+jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-security-test = { module = "org.springframework.security:spring-security-test" }
+
+# Database
+postgresql = { module = "org.postgresql:postgresql" }
+
+# JWT
+jjwt-api = { module = "io.jsonwebtoken:jjwt-api", version.ref = "jjwt" }
+jjwt-impl = { module = "io.jsonwebtoken:jjwt-impl", version.ref = "jjwt" }
+jjwt-jackson = { module = "io.jsonwebtoken:jjwt-jackson", version.ref = "jjwt" }
+
+# Ktor (for KMP frontend)
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
+
+# Kotlinx Libraries
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
+
+# AndroidX/Compose Libraries (for frontend/androidApp)
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivityCompose" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+
+# Medical AI and ML Libraries
+tensorflow-lite = { module = "org.tensorflow:tensorflow-lite", version.ref = "tensorflowLite" }
+tensorflow-lite-support = { module = "org.tensorflow:tensorflow-lite-support", version.ref = "tensorflowLite" }
+tensorflow-lite-metadata = { module = "org.tensorflow:tensorflow-lite-metadata", version.ref = "tensorflowLite" }
+opencv-android = { module = "org.opencv:opencv-android", version.ref = "opencv" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workManager" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+
+# Speech Recognition and TTS
+speech-recognition = { module = "com.google.android.gms:play-services-speech", version.ref = "speechRecognition" }
+text-to-speech = { module = "com.google.android.gms:play-services-texttospeech", version.ref = "textToSpeech" }
+
+# Offline Storage and Sync
+sql-delight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqlDelight" }
+sql-delight-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqlDelight" }
+sql-delight-ios = { module = "app.cash.sqldelight:native-driver", version.ref = "sqlDelight" }
+multiplatform-settings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
+
+# Image Processing and Camera
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+ml-kit-vision = { module = "com.google.mlkit:vision-common", version.ref = "mlKit" }
+ml-kit-barcode = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlKit" }
+
+# WebRTC for Telemedicine
+webrtc-android = { module = "org.webrtc:google-webrtc", version.ref = "webrtc" }
+
+# File Storage and Compression
+zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
+apache-commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "apacheCommonsCompress" }
+
+# Additional Spring Boot dependencies for medical features
+spring-boot-starter-websocket = { module = "org.springframework.boot:spring-boot-starter-websocket" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
+
+# Redis for caching and session management
+spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
+
+# File upload and processing
+spring-boot-starter-webflux = { module = "org.springframework.boot:spring-boot-starter-webflux" }
+
+# Email support for notifications
+spring-boot-starter-mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
+
+# PDF generation for reports
+itext7-core = { module = "com.itextpdf:itext7-core", version = "7.2.5" }
+
+# Excel processing for data export
+apache-poi = { module = "org.apache.poi:poi", version = "5.2.4" }
+apache-poi-ooxml = { module = "org.apache.poi:poi-ooxml", version = "5.2.4" }
+
+[plugins]
+# Kotlin plugins (versions managed by `version.ref = "kotlin"`)
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-plugin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+kotlin-plugin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" } # Added for `kotlin("android")`
+
+# Spring Boot plugins
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "springDependencyManagement" }
+
+# Android plugins
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
+
+# SQLDelight plugin for offline database
+sql-delight = { id = "app.cash.sqldelight", version.ref = "sqlDelight" }
