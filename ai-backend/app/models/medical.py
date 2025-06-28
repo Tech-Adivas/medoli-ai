@@ -1,16 +1,18 @@
 """
-Medical data models
+Medical Models
+Pydantic models for medical data handling
 """
 
-from pydantic import BaseModel
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+from pydantic import BaseModel
 
 class MedicalQuery(BaseModel):
     """Medical query model"""
     query: str
+    user_id: str
     language: str = "en"
-    context: Dict[str, Any] = {}
+    timestamp: datetime = datetime.utcnow()
 
 class MedicalAnalysis(BaseModel):
     """Medical analysis model"""
@@ -25,8 +27,24 @@ class MedicalAnalysis(BaseModel):
 
 class SymptomAnalysis(BaseModel):
     """Symptom analysis model"""
-    symptoms: List[str]
-    analysis: str
+    symptoms: str
+    analysis_result: Dict[str, Any]
+    ai_explanation: str
+    confidence_score: float
+    severity_level: str
+    possible_conditions: List[str]
     recommendations: List[str]
-    severity: str  # low, medium, high, critical
-    created_at: datetime = datetime.utcnow() 
+    language: str
+    timestamp: datetime = datetime.utcnow()
+    user_id: str
+
+class NutritionSuggestion(BaseModel):
+    """Nutrition suggestion model"""
+    user_profile: Dict[str, Any]
+    nutrition_analysis: Dict[str, Any]
+    nutrition_plan: Dict[str, Any]
+    recommendations: List[str]
+    meal_suggestions: List[str]
+    language: str
+    timestamp: datetime = datetime.utcnow()
+    user_id: str 

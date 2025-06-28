@@ -1,10 +1,30 @@
 """
-User data models
+User Models
+Pydantic models for user management
 """
 
-from pydantic import BaseModel, EmailStr
 from typing import Optional
 from datetime import datetime
+from pydantic import BaseModel, EmailStr
+
+class User(BaseModel):
+    """User model"""
+    id: str
+    email: EmailStr
+    name: str
+    created_at: datetime = datetime.utcnow()
+    is_active: bool = True
+
+class UserCreate(BaseModel):
+    """User creation model"""
+    email: EmailStr
+    name: str
+    password: str
+
+class UserLogin(BaseModel):
+    """User login model"""
+    email: EmailStr
+    password: str
 
 class UserBase(BaseModel):
     """Base user model"""
@@ -13,24 +33,6 @@ class UserBase(BaseModel):
     full_name: str
     role: str = "Patient"
     preferred_language: str = "en"
-
-class UserCreate(UserBase):
-    """User creation model"""
-    password: str
-
-class UserLogin(BaseModel):
-    """User login model"""
-    email: EmailStr
-    password: str
-
-class User(UserBase):
-    """User model"""
-    id: str
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
 
 class Token(BaseModel):
     """Token model"""

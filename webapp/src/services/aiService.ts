@@ -1,6 +1,8 @@
-import { AIResponse, User } from '../types';
+import { AIResponse, User, MedicalAnalysis } from '../types';
+import { WebSocketService, ChatRequest, MedicalAnalysisRequest, SymptomAnalysisRequest } from './websocketService';
 
 const API_BASE_URL = (window as any).__REACT_APP_API_URL__ || 'http://localhost:8000';
+const WS_BASE_URL = (window as any).__REACT_APP_WS_URL__ || 'ws://localhost:8000/ws';
 
 // Mock user for development
 const MOCK_USER: User = {
@@ -21,131 +23,258 @@ const MOCK_AI_RESPONSES = {
 };
 
 export class AIService {
-  private async makeRequest(endpoint: string, options: RequestInit = {}): Promise<any> {
-    const token = localStorage.getItem('authToken');
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string> || {}),
-    };
+  private baseUrl: string;
+  private wsService: WebSocketService;
+  private useWebSocket: boolean = false;
+  private isConnected: boolean = false;
 
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+  constructor() {
+    this.baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+    this.wsService = new WebSocketService();
+    this.initializeWebSocket();
+  }
 
+  private initializeWebSocket() {
     try {
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
+      this.wsService.onConnect(() => {
+        this.useWebSocket = true;
+        this.isConnected = true;
+        console.log('WebSocket connected for AI service');
+      });
+
+      this.wsService.onDisconnect(() => {
+        this.useWebSocket = false;
+        this.isConnected = false;
+        console.log('WebSocket disconnected, falling back to HTTP');
+      });
+
+      this.wsService.onMessage((message) => {
+        try {
+          this.handleWebSocketMessage(message);
+        } catch (error) {
+          console.error('Error handling WebSocket message:', error);
+        }
+      });
+
+      this.wsService.connect();
+    } catch (error) {
+      console.error('Error initializing WebSocket:', error);
+      this.useWebSocket = false;
+    }
+  }
+
+  private handleWebSocketMessage(message: any) {
+    try {
+      switch (message.type) {
+        case 'chat_response':
+          // Handle chat response
+          break;
+        case 'stream_chat':
+          // Handle streaming chat
+          break;
+        case 'error':
+          console.error('WebSocket error message:', message.error);
+          break;
+        default:
+          console.log('Unknown WebSocket message type:', message.type);
+      }
+    } catch (error) {
+      console.error('Error processing WebSocket message:', error);
+    }
+  }
+
+  async sendMessage(message: string, language: string = 'en'): Promise<string> {
+    try {
+      if (this.useWebSocket && this.isConnected) {
+        return this.sendMessageViaWebSocket(message, language);
+      } else {
+        return this.sendMessageViaHTTP(message, language);
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      // Fallback to HTTP if WebSocket fails
+      return this.sendMessageViaHTTP(message, language);
+    }
+  }
+
+  private async sendMessageViaWebSocket(message: string, language: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      try {
+        const messageId = Date.now().toString();
+        const payload = {
+          type: 'chat',
+          messageId,
+          content: message,
+          language
+        };
+
+        this.wsService.sendMessage(payload);
+        
+        // Set a timeout for the response
+        const timeout = setTimeout(() => {
+          reject(new Error('WebSocket response timeout'));
+        }, 30000);
+
+        // Listen for the response
+        const handleResponse = (response: any) => {
+          if (response.messageId === messageId) {
+            clearTimeout(timeout);
+            resolve(response.content || 'No response received');
+          }
+        };
+
+        this.wsService.onMessage(handleResponse);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  private async sendMessageViaHTTP(message: string, language: string): Promise<string> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message,
+          language
+        }),
       });
 
       if (!response.ok) {
-        throw new Error(`API request failed: ${response.statusText}`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      return response.json();
+      const data = await response.json();
+      return data.response || 'No response received';
     } catch (error) {
-      // Fallback to mock responses when backend is not available
-      console.warn('Backend not available, using mock responses:', error);
-      return this.getMockResponse(endpoint, options);
+      console.error('HTTP request failed:', error);
+      
+      // Development mode fallback
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using development fallback response');
+        return `I'm in development mode and the backend is not available. You said: "${message}". This is a fallback response.`;
+      }
+      
+      throw error;
     }
   }
 
-  private getMockResponse(endpoint: string, options: RequestInit): any {
-    const body = options.body ? JSON.parse(options.body as string) : {};
-    
-    switch (endpoint) {
-      case '/auth/login':
-        if (body.email === 'demo@medora.ai' && body.password === 'demo123') {
-          return {
-            access_token: 'mock-token-123',
-            user: MOCK_USER,
-          };
-        }
-        throw new Error('Invalid credentials');
+  async uploadFile(file: File, fileType: string): Promise<{ analysis: MedicalAnalysis }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('file_type', fileType);
+
+      const response = await fetch(`${this.baseUrl}/api/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Upload failed! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('File upload failed:', error);
       
-      case '/conversation/chat':
+      // Development mode fallback
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Using development fallback for file upload');
         return {
-          response: MOCK_AI_RESPONSES.general,
-          confidence: 0.95,
-          intent: 'general_question',
+          analysis: {
+            id: 'dev-fallback',
+            imageType: fileType,
+            analysisResult: { message: 'Development mode analysis' },
+            aiExplanation: `Development mode: I've analyzed your ${fileType} file. This is a fallback response since the backend is not available.`,
+            confidenceScore: 0.95,
+            severityLevel: 'normal',
+            createdAt: new Date(),
+          }
         };
+      }
       
-      case '/user/profile':
-        return MOCK_USER;
-      
-      default:
-        return { message: 'Mock response for development' };
+      throw error;
     }
   }
 
-  async sendMessage(message: string, language: string): Promise<AIResponse> {
-    return this.makeRequest('/conversation/chat', {
-      method: 'POST',
-      body: JSON.stringify({
-        message,
-        language,
-      }),
-    });
-  }
+  async login(email: string, password: string): Promise<{ user: User }> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
 
-  async analyzeMedicalImage(imageData: string, imageType: string): Promise<any> {
-    return this.makeRequest('/medical/analyze-image', {
-      method: 'POST',
-      body: JSON.stringify({
-        image_data: imageData,
-        image_type: imageType,
-      }),
-    });
-  }
+      if (!response.ok) {
+        throw new Error('Login failed');
+      }
 
-  async analyzeSymptoms(symptoms: string[], language: string): Promise<any> {
-    return this.makeRequest('/medical/symptom-analysis', {
-      method: 'POST',
-      body: JSON.stringify({
-        symptoms,
-        language,
-      }),
-    });
-  }
-
-  async getNutritionSuggestions(preferences: any, language: string): Promise<any> {
-    return this.makeRequest('/medical/nutrition-suggestions', {
-      method: 'POST',
-      body: JSON.stringify({
-        preferences,
-        language,
-      }),
-    });
-  }
-
-  async login(email: string, password: string): Promise<{ access_token: string; user: User }> {
-    const response = await this.makeRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    });
-
-    localStorage.setItem('authToken', response.access_token);
-    return response;
-  }
-
-  async register(userData: any): Promise<{ access_token: string; user: User }> {
-    const response = await this.makeRequest('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-
-    localStorage.setItem('authToken', response.access_token);
-    return response;
+      const data = await response.json();
+      
+      // Store token if provided
+      if (data.token) {
+        localStorage.setItem('authToken', data.token);
+      }
+      
+      return data;
+    } catch (error) {
+      console.error('Login failed:', error);
+      throw error;
+    }
   }
 
   async getUserProfile(token: string): Promise<User> {
-    return this.makeRequest('/user/profile');
+    try {
+      const response = await fetch(`${this.baseUrl}/api/auth/profile`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to get user profile');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Get user profile failed:', error);
+      // Return mock user for development
+      return MOCK_USER;
+    }
   }
 
-  async logout(): Promise<void> {
-    localStorage.removeItem('authToken');
+  logout(): void {
+    try {
+      localStorage.removeItem('authToken');
+      this.isConnected = false;
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  }
+
+  async reconnectWebSocket(): Promise<void> {
+    try {
+      this.wsService.disconnect();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      this.wsService.connect();
+    } catch (error) {
+      console.error('WebSocket reconnection failed:', error);
+      throw error;
+    }
+  }
+
+  getConnectionStatus(): { isConnected: boolean; useWebSocket: boolean } {
+    return {
+      isConnected: this.isConnected,
+      useWebSocket: this.useWebSocket
+    };
   }
 } 

@@ -1,4 +1,4 @@
-import { FileUploadResponse } from '../types';
+import { FileUploadResponse, MedicalReport, ReportType } from '../types';
 
 const API_BASE_URL = (window as any).__REACT_APP_API_URL__ || 'http://localhost:8000';
 
@@ -28,6 +28,58 @@ export class FileService {
     return response.json();
   }
 
+  // Medical Report Analysis
+  async analyzeMedicalReport(file: File, reportType: ReportType): Promise<MedicalReport> {
+    const formData = new FormData();
+    formData.append('report', file);
+    formData.append('report_type', reportType);
+    formData.append('language', 'en'); // Default, can be made dynamic
+
+    const token = localStorage.getItem('authToken');
+    const headers: Record<string, string> = {};
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/medical/analyze-report`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Report analysis failed: ${response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  // Blood Report Analysis
+  async analyzeBloodReport(file: File): Promise<MedicalReport> {
+    return this.analyzeMedicalReport(file, 'blood');
+  }
+
+  // Urine Report Analysis
+  async analyzeUrineReport(file: File): Promise<MedicalReport> {
+    return this.analyzeMedicalReport(file, 'urine');
+  }
+
+  // Sugar/Glucose Report Analysis
+  async analyzeSugarReport(file: File): Promise<MedicalReport> {
+    return this.analyzeMedicalReport(file, 'sugar');
+  }
+
+  // X-Ray Analysis
+  async analyzeXRay(file: File): Promise<MedicalReport> {
+    return this.analyzeMedicalReport(file, 'xray');
+  }
+
+  // ECG Analysis
+  async analyzeECG(file: File): Promise<MedicalReport> {
+    return this.analyzeMedicalReport(file, 'ecg');
+  }
+
   async analyzeMedicalImage(file: File, imageType: string = 'general'): Promise<any> {
     const formData = new FormData();
     formData.append('image', file);
@@ -53,11 +105,57 @@ export class FileService {
     return response.json();
   }
 
+  // Camera capture with report type detection
+  async captureReportFromCamera(reportType: ReportType): Promise<File | null> {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*,.pdf,.docx';
+      input.capture = 'environment';
+
+      input.onchange = (event) => {
+        const target = event.target as HTMLInputElement;
+        if (target.files && target.files[0]) {
+          const file = target.files[0];
+          // Add metadata to file for report type
+          (file as any).reportType = reportType;
+          resolve(file);
+        } else {
+          resolve(null);
+        }
+      };
+
+      input.click();
+    });
+  }
+
+  // Select report from gallery
+  async selectReportFromGallery(reportType: ReportType): Promise<File | null> {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*,.pdf,.docx';
+
+      input.onchange = (event) => {
+        const target = event.target as HTMLInputElement;
+        if (target.files && target.files[0]) {
+          const file = target.files[0];
+          (file as any).reportType = reportType;
+          resolve(file);
+        } else {
+          resolve(null);
+        }
+      };
+
+      input.click();
+    });
+  }
+
   async captureImageFromCamera(): Promise<File | null> {
     return new Promise((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/*';
+      input.accept = 'image/*,.pdf,.docx';
       input.capture = 'environment';
 
       input.onchange = (event) => {
@@ -77,7 +175,7 @@ export class FileService {
     return new Promise((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/*';
+      input.accept = 'image/*,.pdf,.docx';
 
       input.onchange = (event) => {
         const target = event.target as HTMLInputElement;
@@ -101,12 +199,21 @@ export class FileService {
       };
     }
 
-    // Check file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    // Check file type - now includes PDF and DOCX
+    const allowedTypes = [
+      'image/jpeg', 
+      'image/jpg', 
+      'image/png', 
+      'image/gif', 
+      'image/webp',
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    
     if (!allowedTypes.includes(file.type)) {
       return {
         valid: false,
-        error: 'Only image files (JPEG, PNG, GIF, WebP) are allowed',
+        error: 'Only image files (JPEG, PNG, GIF, WebP), PDF, and DOCX files are allowed',
       };
     }
 

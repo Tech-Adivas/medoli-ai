@@ -40,6 +40,9 @@ import {
   AlertIcon,
   AlertTitle,
   AlertDescription,
+  Tooltip,
+  useColorMode,
+  useColorModeValue,
 } from '@chakra-ui/react';
 import {
   FaMicrophone,
@@ -58,12 +61,27 @@ import {
   FaTimes,
   FaCheck,
   FaExclamationTriangle,
+  FaWifi,
+  FaUnlink,
+  FaSync,
+  FaSun,
+  FaMoon,
+  FaHeartbeat,
+  FaUserMd,
+  FaUtensils,
+  FaCreditCard,
+  FaBell,
 } from 'react-icons/fa';
 import { theme } from './theme';
-import { ChatMessage, User, MedicalAnalysis, SymptomAnalysis } from './types';
+import { ChatMessage, User, MedicalAnalysis, SymptomAnalysis, MedicalReport, ConsultationRequest, NutritionFeedback } from './types';
 import { AIService } from './services/aiService';
 import { VoiceService } from './services/voiceService';
 import { FileService } from './services/fileService';
+import { WebSocketService } from './services/websocketService';
+import { MedicalReportUpload } from './components/MedicalReportUpload';
+import { VoiceSymptomAnalysis } from './components/VoiceSymptomAnalysis';
+import { DoctorContact } from './components/DoctorContact';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const App: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -75,6 +93,13 @@ const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isTextToSpeechEnabled, setIsTextToSpeechEnabled] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingMessage, setStreamingMessage] = useState('');
+  const [connectionStatus, setConnectionStatus] = useState({ isConnected: false, useWebSocket: false });
+  const [medicalReports, setMedicalReports] = useState<MedicalReport[]>([]);
+  const [symptomAnalysis, setSymptomAnalysis] = useState<SymptomAnalysis | null>(null);
+  const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([]);
+  const [nutritionFeedback, setNutritionFeedback] = useState<NutritionFeedback | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -83,9 +108,12 @@ const App: React.FC = () => {
   const { isOpen: isLoginOpen, onOpen: onLoginOpen, onClose: onLoginClose } = useDisclosure();
   const { isOpen: isSettingsOpen, onOpen: onSettingsOpen, onClose: onSettingsClose } = useDisclosure();
   
+  const { colorMode, toggleColorMode } = useColorMode();
+  
   const aiService = new AIService();
   const voiceService = new VoiceService();
   const fileService = new FileService();
+  const wsService = new WebSocketService();
 
   const languages = [
     { code: 'en', name: 'English', native: 'English' },
@@ -102,31 +130,127 @@ const App: React.FC = () => {
     { code: 'as', name: 'Assamese', native: 'অসমীয়া' },
   ];
 
+  const bgColor = useColorModeValue('white', 'gray.800');
+  const borderColor = useColorModeValue('gray.200', 'gray.700');
+
   useEffect(() => {
-    // Check authentication status
-    checkAuthStatus();
-    
-    // Add welcome message
-    if (messages.length === 0) {
-      addWelcomeMessage();
+    try {
+      // Check authentication status
+      checkAuthStatus();
+      
+      // Add welcome message
+      if (messages.length === 0) {
+        addWelcomeMessage();
+      }
+
+      // Monitor connection status
+      const interval = setInterval(() => {
+        try {
+          setConnectionStatus(aiService.getConnectionStatus());
+        } catch (error) {
+          console.error('Error updating connection status:', error);
+        }
+      }, 5000);
+
+      // Initialize WebSocket connection
+      try {
+        wsService.connect();
+      } catch (error) {
+        console.error('Error connecting to WebSocket:', error);
+      }
+      
+      wsService.onConnect(() => {
+        try {
+          setConnectionStatus({ isConnected: true, useWebSocket: true });
+          toast({
+            title: 'Connected',
+            description: 'Real-time AI connection established',
+            status: 'success',
+            duration: 2000,
+            isClosable: true,
+          });
+        } catch (error) {
+          console.error('Error in WebSocket onConnect:', error);
+        }
+      });
+
+      wsService.onDisconnect(() => {
+        try {
+          setConnectionStatus({ isConnected: false, useWebSocket: false });
+          toast({
+            title: 'Disconnected',
+            description: 'Real-time connection lost. Using HTTP fallback.',
+            status: 'warning',
+            duration: 3000,
+            isClosable: true,
+          });
+        } catch (error) {
+          console.error('Error in WebSocket onDisconnect:', error);
+        }
+      });
+
+      wsService.onMessage((message) => {
+        try {
+          if (message.type === 'stream_chat') {
+            // Handle streaming chat response
+            setMessages(prev => {
+              const newMessages = [...prev];
+              const lastMessage = newMessages[newMessages.length - 1];
+              
+              if (lastMessage && !lastMessage.isUser) {
+                lastMessage.text += message.content;
+              } else {
+                newMessages.push({
+                  id: Date.now().toString(),
+                  text: message.content,
+                  isUser: false,
+                  timestamp: new Date(),
+                  language: selectedLanguage,
+                });
+              }
+              
+              return newMessages;
+            });
+          }
+        } catch (error) {
+          console.error('Error handling WebSocket message:', error);
+        }
+      });
+
+      return () => {
+        try {
+          clearInterval(interval);
+          wsService.disconnect();
+        } catch (error) {
+          console.error('Error in useEffect cleanup:', error);
+        }
+      };
+    } catch (error) {
+      console.error('Error in main useEffect:', error);
     }
   }, []);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, streamingMessage]);
 
   const checkAuthStatus = async () => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      try {
-        const userData = await aiService.getUserProfile(token);
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        localStorage.removeItem('authToken');
-        setIsAuthenticated(false);
+    try {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        try {
+          const userData = await aiService.getUserProfile(token);
+          setUser(userData);
+          setIsAuthenticated(true);
+        } catch (error) {
+          console.error('Auth check failed:', error);
+          localStorage.removeItem('authToken');
+          setIsAuthenticated(false);
+        }
       }
+    } catch (error) {
+      console.error('Error checking auth status:', error);
+      setIsAuthenticated(false);
     }
   };
 
@@ -146,40 +270,46 @@ const App: React.FC = () => {
   };
 
   const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
-
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      text: inputMessage,
-      isUser: true,
-      timestamp: new Date(),
-      language: selectedLanguage,
-    };
-
-    setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
-    setIsLoading(true);
-
     try {
-      const response = await aiService.sendMessage(inputMessage, selectedLanguage);
-      
-      const aiMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        text: response.response,
-        isUser: false,
+      if (!inputMessage.trim() || isLoading) return;
+
+      const userMessage: ChatMessage = {
+        id: Date.now().toString(),
+        text: inputMessage,
+        isUser: true,
         timestamp: new Date(),
         language: selectedLanguage,
-        confidence: response.confidence,
-        intent: response.intent,
       };
 
-      setMessages(prev => [...prev, aiMessage]);
+      setMessages(prev => [...prev, userMessage]);
+      setInputMessage('');
+      setIsLoading(true);
 
-      // Text-to-speech if enabled
-      if (isTextToSpeechEnabled) {
-        voiceService.speak(response.response, selectedLanguage);
+      try {
+        const response = await aiService.sendMessage(inputMessage, selectedLanguage);
+        
+        const aiMessage: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          text: response,
+          isUser: false,
+          timestamp: new Date(),
+          language: selectedLanguage,
+        };
+
+        setMessages(prev => [...prev, aiMessage]);
+      } catch (error) {
+        console.error('AI service error:', error);
+        const errorMessage: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          text: 'Sorry, I encountered an error. Please try again.',
+          isUser: false,
+          timestamp: new Date(),
+          language: selectedLanguage,
+        };
+        setMessages(prev => [...prev, errorMessage]);
       }
     } catch (error) {
+      console.error('Send message error:', error);
       toast({
         title: 'Error',
         description: 'Failed to send message. Please try again.',
@@ -193,83 +323,92 @@ const App: React.FC = () => {
   };
 
   const handleVoiceInput = async () => {
-    if (isListening) {
-      setIsListening(false);
-      voiceService.stopListening();
-    } else {
-      setIsListening(true);
-      try {
-        const text = await voiceService.startListening(selectedLanguage);
-        if (text) {
-          setInputMessage(text);
-          // Auto-send voice message
-          setTimeout(() => {
-            setInputMessage(text);
-            handleSendMessage();
-          }, 100);
-        }
-      } catch (error) {
-        toast({
-          title: 'Voice Recognition Error',
-          description: 'Failed to recognize speech. Please try again.',
-          status: 'error',
-          duration: 3000,
-          isClosable: true,
-        });
-      } finally {
+    try {
+      if (isListening) {
+        voiceService.stopListening();
         setIsListening(false);
+        return;
       }
+
+      setIsListening(true);
+      const text = await voiceService.startListening(selectedLanguage);
+      setInputMessage(text);
+      setIsListening(false);
+    } catch (error) {
+      console.error('Voice input error:', error);
+      setIsListening(false);
+      toast({
+        title: 'Voice Input Error',
+        description: 'Failed to process voice input. Please try again.',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
     }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
     try {
-      setIsLoading(true);
-      const analysis = await fileService.analyzeMedicalImage(file);
-      
-      const aiMessage: ChatMessage = {
-        id: Date.now().toString(),
-        text: `Medical Image Analysis:\n${analysis.ai_explanation}`,
-        isUser: false,
-        timestamp: new Date(),
-        language: selectedLanguage,
-        medicalAnalysis: analysis,
-      };
+      const file = event.target.files?.[0];
+      if (!file) return;
 
-      setMessages(prev => [...prev, aiMessage]);
-    } catch (error) {
+      setIsLoading(true);
+      
+      const response = await fileService.uploadFile(file, 'medical_image');
+      
+      if (response.analysis) {
+        const aiMessage: ChatMessage = {
+          id: Date.now().toString(),
+          text: `I've analyzed your medical image. ${response.analysis.aiExplanation}`,
+          isUser: false,
+          timestamp: new Date(),
+          language: selectedLanguage,
+          medicalAnalysis: response.analysis,
+        };
+        setMessages(prev => [...prev, aiMessage]);
+      }
+
       toast({
-        title: 'Analysis Error',
-        description: 'Failed to analyze medical image. Please try again.',
+        title: 'Upload Successful',
+        description: 'Medical image has been analyzed',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch (error) {
+      console.error('File upload error:', error);
+      toast({
+        title: 'Upload Failed',
+        description: 'Failed to upload and analyze image',
         status: 'error',
         duration: 3000,
         isClosable: true,
       });
     } finally {
       setIsLoading(false);
+      // Clear the file input
+      if (event.target) {
+        event.target.value = '';
+      }
     }
   };
 
   const handleLogin = async (email: string, password: string) => {
     try {
       const response = await aiService.login(email, password);
-      localStorage.setItem('authToken', response.access_token);
       setUser(response.user);
       setIsAuthenticated(true);
       onLoginClose();
       toast({
-        title: 'Success',
-        description: 'Logged in successfully!',
+        title: 'Login Successful',
+        description: 'Welcome back!',
         status: 'success',
         duration: 3000,
         isClosable: true,
       });
     } catch (error) {
       toast({
-        title: 'Login Error',
+        title: 'Login Failed',
         description: 'Invalid credentials. Please try again.',
         status: 'error',
         duration: 3000,
@@ -279,9 +418,11 @@ const App: React.FC = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('authToken');
+    aiService.logout();
     setUser(null);
     setIsAuthenticated(false);
+    setMessages([]);
+    addWelcomeMessage();
     toast({
       title: 'Logged Out',
       description: 'You have been logged out successfully.',
@@ -291,252 +432,335 @@ const App: React.FC = () => {
     });
   };
 
-  if (!isAuthenticated) {
-    return (
-      <ChakraProvider theme={theme}>
-        <LoginModal isOpen={true} onClose={() => {}} onLogin={handleLogin} />
-      </ChakraProvider>
-    );
-  }
+  const handleReconnect = async () => {
+    try {
+      await aiService.reconnectWebSocket();
+      toast({
+        title: 'Reconnected',
+        description: 'Successfully reconnected to AI service.',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch (error) {
+      toast({
+        title: 'Reconnection Failed',
+        description: 'Failed to reconnect. Using fallback mode.',
+        status: 'warning',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  };
+
+  const handleReportAnalyzed = (report: MedicalReport) => {
+    setMedicalReports(prev => [...prev, report]);
+    toast({
+      title: 'Report Analyzed',
+      description: `${report.reportType} report has been analyzed successfully`,
+      status: 'success',
+      duration: 3000,
+      isClosable: true,
+    });
+  };
+
+  const handleSymptomAnalyzed = (analysis: SymptomAnalysis) => {
+    setSymptomAnalysis(analysis);
+    toast({
+      title: 'Symptoms Analyzed',
+      description: 'Voice symptoms have been analyzed',
+      status: 'success',
+      duration: 3000,
+      isClosable: true,
+    });
+  };
+
+  const handleConsultationRequested = (request: ConsultationRequest) => {
+    setConsultationRequests(prev => [...prev, request]);
+    toast({
+      title: 'Consultation Requested',
+      description: 'Your consultation request has been sent',
+      status: 'success',
+      duration: 3000,
+      isClosable: true,
+    });
+  };
 
   return (
     <ChakraProvider theme={theme}>
-      <Box minH="100vh" bg="gray.50">
-        {/* Header */}
-        <Box bg="white" boxShadow="sm" borderBottom="1px" borderColor="gray.200">
-          <Container maxW="container.xl">
-            <Flex justify="space-between" align="center" py={4}>
+      <ErrorBoundary>
+        <Box minH="100vh" bg={bgColor}>
+          {/* Header */}
+          <Box
+            as="header"
+            bg={useColorModeValue('blue.500', 'blue.600')}
+            color="white"
+            py={4}
+            px={6}
+            boxShadow="md"
+          >
+            <Flex align="center" justify="space-between">
               <HStack spacing={4}>
-                <Avatar name="Medora AI" bg="blue.500" />
-                <VStack align="start" spacing={0}>
-                  <Heading size="md" color="blue.600">Medora AI</Heading>
-                  <Text fontSize="sm" color="gray.600">Healthcare Assistant</Text>
-                </VStack>
-              </HStack>
-              
-              <HStack spacing={4}>
-                <Select
-                  value={selectedLanguage}
-                  onChange={(e) => setSelectedLanguage(e.target.value)}
-                  size="sm"
-                  w="auto"
-                  minW="120px"
-                >
-                  {languages.map(lang => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.native}
-                    </option>
-                  ))}
-                </Select>
-                
-                <IconButton
-                  aria-label="Text to Speech"
-                  icon={isTextToSpeechEnabled ? <FaVolumeUp /> : <FaVolumeMute />}
-                  onClick={() => setIsTextToSpeechEnabled(!isTextToSpeechEnabled)}
-                  size="sm"
-                  variant="ghost"
-                />
-                
-                <IconButton
-                  aria-label="Settings"
-                  icon={<FaCog />}
-                  onClick={onSettingsOpen}
-                  size="sm"
-                  variant="ghost"
-                />
-                
-                <IconButton
-                  aria-label="Logout"
-                  icon={<FaSignOutAlt />}
-                  onClick={handleLogout}
-                  size="sm"
-                  variant="ghost"
-                  colorScheme="red"
-                />
+                <FaHeartbeat size={24} />
+                <Heading size="lg">Medora AI</Heading>
+                <Badge colorScheme={connectionStatus.isConnected ? 'green' : 'red'} variant="solid">
+                  {connectionStatus.isConnected ? 'Connected' : 'Disconnected'}
+                </Badge>
+                {process.env.NODE_ENV === 'development' && (
+                  <Badge colorScheme="orange" variant="solid">
+                    DEV MODE
+                  </Badge>
+                )}
               </HStack>
             </Flex>
-          </Container>
-        </Box>
+          </Box>
 
-        {/* Main Content */}
-        <Container maxW="container.xl" py={6}>
-          <Tabs index={activeTab} onChange={setActiveTab}>
-            <TabList>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaMicrophone />
-                  <Text>Chat</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaHeart />
-                  <Text>Health</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaCamera />
-                  <Text>Camera</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaUser />
-                  <Text>Profile</Text>
-                </HStack>
-              </Tab>
-            </TabList>
-
-            <TabPanels>
-              {/* Chat Tab */}
-              <TabPanel>
-                <Grid templateColumns="1fr 300px" gap={6}>
-                  <GridItem>
+          <Container maxW="container.xl" py={4}>
+            <ErrorBoundary>
+              <Grid templateColumns="repeat(12, 1fr)" gap={6}>
+                {/* Main Chat Area */}
+                <GridItem colSpan={{ base: 12, lg: 8 }}>
+                  <ErrorBoundary>
                     <Card>
-                      <CardBody p={0}>
-                        {/* Messages */}
-                        <Box h="500px" overflowY="auto" p={4}>
-                          <VStack spacing={4} align="stretch">
-                            {messages.map((message) => (
-                              <MessageBubble key={message.id} message={message} />
-                            ))}
-                            {isLoading && (
-                              <Flex justify="center">
-                                <Spinner size="md" color="blue.500" />
-                              </Flex>
+                      <CardHeader>
+                        <Flex justify="space-between" align="center">
+                          <Heading size="md">Medora AI Healthcare Assistant</Heading>
+                          <HStack spacing={2}>
+                            <Tooltip label="Connection Status">
+                              <Badge colorScheme={connectionStatus.isConnected ? 'green' : 'orange'}>
+                                {connectionStatus.isConnected ? 'Online' : 'Offline'}
+                              </Badge>
+                            </Tooltip>
+                            {!isAuthenticated && (
+                              <Button size="sm" onClick={onLoginOpen}>
+                                Login
+                              </Button>
                             )}
-                            <div ref={messagesEndRef} />
-                          </VStack>
-                        </Box>
-                        
-                        <Divider />
-                        
-                        {/* Input Area */}
-                        <Box p={4}>
-                          <HStack spacing={3}>
+                          </HStack>
+                        </Flex>
+                      </CardHeader>
+                      <CardBody>
+                        <VStack spacing={4} align="stretch">
+                          {/* Language Selector */}
+                          <HStack spacing={2} wrap="wrap">
+                            {languages.map((lang) => (
+                              <Button
+                                key={lang.code}
+                                size="sm"
+                                variant={selectedLanguage === lang.code ? 'solid' : 'outline'}
+                                onClick={() => setSelectedLanguage(lang.code)}
+                              >
+                                {lang.native}
+                              </Button>
+                            ))}
+                          </HStack>
+
+                          {/* Messages */}
+                          <Box
+                            h="400px"
+                            overflowY="auto"
+                            border="1px"
+                            borderColor={borderColor}
+                            borderRadius="md"
+                            p={4}
+                            bg={useColorModeValue('gray.50', 'gray.900')}
+                          >
+                            <VStack spacing={3} align="stretch">
+                              {messages.map((message) => (
+                                <MessageBubble key={message.id} message={message} />
+                              ))}
+                              {isStreaming && streamingMessage && (
+                                <Box
+                                  bg="blue.50"
+                                  p={3}
+                                  borderRadius="md"
+                                  borderLeft="4px solid"
+                                  borderColor="blue.500"
+                                >
+                                  <Text color="blue.800">{streamingMessage}</Text>
+                                  <Spinner size="sm" color="blue.500" ml={2} />
+                                </Box>
+                              )}
+                              <div ref={messagesEndRef} />
+                            </VStack>
+                          </Box>
+
+                          {/* Input Area */}
+                          <HStack spacing={2}>
                             <IconButton
-                              aria-label="Voice Input"
+                              aria-label="Voice input"
                               icon={isListening ? <FaMicrophoneSlash /> : <FaMicrophone />}
                               onClick={handleVoiceInput}
                               colorScheme={isListening ? 'red' : 'blue'}
-                              variant={isListening ? 'solid' : 'outline'}
+                              isLoading={isListening}
                             />
-                            
                             <Input
+                              placeholder="Type your message..."
                               value={inputMessage}
                               onChange={(e) => setInputMessage(e.target.value)}
-                              placeholder="Type your message..."
                               onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                               disabled={isLoading}
                             />
-                            
                             <IconButton
-                              aria-label="Send"
+                              aria-label="Send message"
                               icon={<FaPaperPlane />}
                               onClick={handleSendMessage}
                               colorScheme="blue"
-                              disabled={!inputMessage.trim() || isLoading}
+                              isLoading={isLoading}
+                              disabled={!inputMessage.trim()}
+                            />
+                            <IconButton
+                              aria-label="Upload file"
+                              icon={<FaFileUpload />}
+                              onClick={() => fileInputRef.current?.click()}
+                              colorScheme="green"
+                            />
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleFileUpload}
+                              style={{ display: 'none' }}
                             />
                           </HStack>
-                        </Box>
+                        </VStack>
                       </CardBody>
                     </Card>
-                  </GridItem>
-                  
-                  {/* Quick Actions Sidebar */}
-                  <GridItem>
+                  </ErrorBoundary>
+                </GridItem>
+
+                {/* Sidebar */}
+                <GridItem colSpan={{ base: 12, lg: 4 }}>
+                  <ErrorBoundary>
                     <VStack spacing={4} align="stretch">
+                      {/* User Profile */}
+                      {isAuthenticated && user && (
+                        <Card>
+                          <CardBody>
+                            <HStack spacing={3}>
+                              <Avatar name={user.fullName} />
+                              <VStack align="start" spacing={1}>
+                                <Text fontWeight="bold">{user.fullName}</Text>
+                                <Text fontSize="sm" color="gray.600">{user.email}</Text>
+                                <Badge colorScheme="blue">{user.role}</Badge>
+                              </VStack>
+                            </HStack>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={handleLogout}
+                              leftIcon={<FaSignOutAlt />}
+                              mt={3}
+                              w="full"
+                            >
+                              Logout
+                            </Button>
+                          </CardBody>
+                        </Card>
+                      )}
+
+                      {/* Settings */}
                       <Card>
                         <CardHeader>
-                          <Heading size="md">Quick Actions</Heading>
+                          <Heading size="sm">Settings</Heading>
                         </CardHeader>
                         <CardBody>
-                          <VStack spacing={3}>
-                            <Button
-                              leftIcon={<FaCamera />}
-                              onClick={() => fileInputRef.current?.click()}
-                              colorScheme="blue"
-                              variant="outline"
-                              w="full"
-                            >
-                              Analyze Medical Image
-                            </Button>
-                            
-                            <Button
-                              leftIcon={<FaHeart />}
-                              colorScheme="green"
-                              variant="outline"
-                              w="full"
-                            >
-                              Symptom Checker
-                            </Button>
-                            
-                            <Button
-                              leftIcon={<FaImage />}
-                              colorScheme="purple"
-                              variant="outline"
-                              w="full"
-                            >
-                              Nutrition Guide
-                            </Button>
+                          <VStack spacing={3} align="stretch">
+                            <HStack justify="space-between">
+                              <Text fontSize="sm">Text-to-Speech</Text>
+                              <IconButton
+                                aria-label="Toggle text to speech"
+                                icon={isTextToSpeechEnabled ? <FaVolumeUp /> : <FaVolumeMute />}
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setIsTextToSpeechEnabled(!isTextToSpeechEnabled)}
+                              />
+                            </HStack>
+                            <HStack justify="space-between">
+                              <Text fontSize="sm">Reconnect</Text>
+                              <IconButton
+                                aria-label="Reconnect"
+                                icon={<FaSync />}
+                                size="sm"
+                                variant="ghost"
+                                onClick={handleReconnect}
+                                isLoading={!connectionStatus.isConnected}
+                              />
+                            </HStack>
                           </VStack>
                         </CardBody>
                       </Card>
-                      
-                      <Card>
-                        <CardHeader>
-                          <Heading size="md">Recent Conversations</Heading>
-                        </CardHeader>
-                        <CardBody>
-                          <Text fontSize="sm" color="gray.600">
-                            No recent conversations
-                          </Text>
-                        </CardBody>
-                      </Card>
+
+                      {/* Health Dashboard */}
+                      <HealthDashboard />
                     </VStack>
-                  </GridItem>
-                </Grid>
-              </TabPanel>
+                  </ErrorBoundary>
+                </GridItem>
+              </Grid>
 
-              {/* Health Tab */}
-              <TabPanel>
-                <HealthDashboard />
-              </TabPanel>
+              {/* Tabs for different features */}
+              <Box mt={6}>
+                <ErrorBoundary>
+                  <Tabs index={activeTab} onChange={setActiveTab} variant="enclosed">
+                    <TabList>
+                      <Tab>AI Chat</Tab>
+                      <Tab>Medical Reports</Tab>
+                      <Tab>Voice Symptoms</Tab>
+                      <Tab>Doctor Contact</Tab>
+                      <Tab>Nutrition</Tab>
+                      <Tab>Subscription</Tab>
+                    </TabList>
 
-              {/* Camera Tab */}
-              <TabPanel>
-                <CameraInterface onFileUpload={handleFileUpload} />
-              </TabPanel>
+                    <TabPanels>
+                      <TabPanel>
+                        <Text>AI Chat is active in the main area above.</Text>
+                      </TabPanel>
+                      <TabPanel>
+                        <MedicalReportUpload onReportAnalyzed={handleReportAnalyzed} />
+                      </TabPanel>
+                      <TabPanel>
+                        <VoiceSymptomAnalysis onSymptomAnalyzed={handleSymptomAnalyzed} />
+                      </TabPanel>
+                      <TabPanel>
+                        <DoctorContact onConsultationRequested={handleConsultationRequested} />
+                      </TabPanel>
+                      <TabPanel>
+                        <Box>
+                          <Heading size="md" mb={4}>Nutrition Feedback</Heading>
+                          <Text>Nutrition analysis and meal planning features will be available here.</Text>
+                        </Box>
+                      </TabPanel>
+                      <TabPanel>
+                        <Box>
+                          <Heading size="md" mb={4}>Subscription Management</Heading>
+                          <Text>Subscription plans and billing features will be available here.</Text>
+                        </Box>
+                      </TabPanel>
+                    </TabPanels>
+                  </Tabs>
+                </ErrorBoundary>
+              </Box>
+            </ErrorBoundary>
+          </Container>
 
-              {/* Profile Tab */}
-              <TabPanel>
-                <ProfileInterface user={user} />
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
-        </Container>
+          {/* Modals */}
+          <LoginModal
+            isOpen={isLoginOpen}
+            onClose={onLoginClose}
+            onLogin={handleLogin}
+          />
 
-        {/* Hidden file input */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileUpload}
-          style={{ display: 'none' }}
-        />
-
-        {/* Settings Modal */}
-        <SettingsModal
-          isOpen={isSettingsOpen}
-          onClose={onSettingsClose}
-          isTextToSpeechEnabled={isTextToSpeechEnabled}
-          onTextToSpeechToggle={setIsTextToSpeechEnabled}
-          selectedLanguage={selectedLanguage}
-          onLanguageChange={setSelectedLanguage}
-          languages={languages}
-        />
-      </Box>
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={onSettingsClose}
+            isTextToSpeechEnabled={isTextToSpeechEnabled}
+            onTextToSpeechToggle={setIsTextToSpeechEnabled}
+            selectedLanguage={selectedLanguage}
+            onLanguageChange={setSelectedLanguage}
+            languages={languages}
+          />
+        </Box>
+      </ErrorBoundary>
     </ChakraProvider>
   );
 };
@@ -632,154 +856,6 @@ const HealthDashboard: React.FC = () => {
         </CardBody>
       </Card>
     </Grid>
-  );
-};
-
-// Camera Interface Component
-const CameraInterface: React.FC<{ onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void }> = ({ onFileUpload }) => {
-  return (
-    <VStack spacing={6} align="center">
-      <Card w="full" maxW="600px">
-        <CardHeader textAlign="center">
-          <Heading size="lg">Medical Image Analysis</Heading>
-        </CardHeader>
-        <CardBody>
-          <VStack spacing={6}>
-            <Box
-              w="full"
-              h="300px"
-              bg="gray.100"
-              borderRadius="lg"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              border="2px dashed"
-              borderColor="gray.300"
-            >
-              <VStack spacing={4}>
-                <FaCamera size={48} color="gray" />
-                <Text color="gray.600">Upload medical image for AI analysis</Text>
-              </VStack>
-            </Box>
-            
-            <HStack spacing={4}>
-              <Button
-                leftIcon={<FaCamera />}
-                onClick={() => document.getElementById('camera-input')?.click()}
-                colorScheme="blue"
-                size="lg"
-              >
-                Capture Image
-              </Button>
-              
-              <Button
-                leftIcon={<FaImage />}
-                onClick={() => document.getElementById('gallery-input')?.click()}
-                colorScheme="green"
-                size="lg"
-              >
-                Select from Gallery
-              </Button>
-            </HStack>
-            
-            <input
-              id="camera-input"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={onFileUpload}
-              style={{ display: 'none' }}
-            />
-            
-            <input
-              id="gallery-input"
-              type="file"
-              accept="image/*"
-              onChange={onFileUpload}
-              style={{ display: 'none' }}
-            />
-          </VStack>
-        </CardBody>
-      </Card>
-    </VStack>
-  );
-};
-
-// Profile Interface Component
-const ProfileInterface: React.FC<{ user: User | null }> = ({ user }) => {
-  return (
-    <VStack spacing={6} align="stretch">
-      <Card>
-        <CardBody>
-          <HStack spacing={6}>
-            <Avatar size="xl" name={user?.name} src={user?.avatar} />
-            <VStack align="start" spacing={2}>
-              <Heading size="lg">{user?.name || 'User'}</Heading>
-              <Text color="gray.600">{user?.email}</Text>
-              <Badge colorScheme="blue">{user?.role || 'Patient'}</Badge>
-            </VStack>
-          </HStack>
-        </CardBody>
-      </Card>
-      
-      <Grid templateColumns="repeat(auto-fit, minmax(300px, 1fr))" gap={6}>
-        <Card>
-          <CardHeader>
-            <Heading size="md">Personal Information</Heading>
-          </CardHeader>
-          <CardBody>
-            <VStack spacing={4}>
-              <Text>Update your profile details</Text>
-              <Button colorScheme="blue" w="full">
-                Edit Profile
-              </Button>
-            </VStack>
-          </CardBody>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <Heading size="md">Medical History</Heading>
-          </CardHeader>
-          <CardBody>
-            <VStack spacing={4}>
-              <Text>View your medical records</Text>
-              <Button colorScheme="green" w="full">
-                View History
-              </Button>
-            </VStack>
-          </CardBody>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <Heading size="md">Privacy Settings</Heading>
-          </CardHeader>
-          <CardBody>
-            <VStack spacing={4}>
-              <Text>Manage your privacy preferences</Text>
-              <Button colorScheme="purple" w="full">
-                Privacy Settings
-              </Button>
-            </VStack>
-          </CardBody>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <Heading size="md">Help & Support</Heading>
-          </CardHeader>
-          <CardBody>
-            <VStack spacing={4}>
-              <Text>Get help and contact support</Text>
-              <Button colorScheme="orange" w="full">
-                Contact Support
-              </Button>
-            </VStack>
-          </CardBody>
-        </Card>
-      </Grid>
-    </VStack>
   );
 };
 
