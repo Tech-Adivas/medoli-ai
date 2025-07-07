@@ -76,9 +76,7 @@ class MedicalAIController(
         @RequestBody request: NutritionSuggestionRequest
     ): ResponseEntity<NutritionSuggestionResult> {
         try {
-            val medicalReports = request.reportIds.mapNotNull { 
-                medicalReportService.getMedicalReportById(it) 
-            }
+            val medicalReports = medicalReportService.getMedicalReportsByIds(request.reportIds)
             val result = medicalAIService.generateNutritionSuggestions(
                 request.patientId,
                 medicalReports
@@ -270,4 +268,4 @@ data class EmergencyContacts(
     val localHealthWorker: String,
     val districtHospital: String,
     val stateHelpline: String
-) 
+)  
