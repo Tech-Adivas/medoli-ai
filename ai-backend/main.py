@@ -6,13 +6,13 @@ Real-time AI conversation with HIPAA/DPDP/GDPR compliance
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 try:
     from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.middleware.trustedhost import TrustedHostMiddleware
-    from fastapi.security import HTTPBearer
+    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
     from fastapi.responses import StreamingResponse
     import uvicorn
     from pydantic import BaseModel
@@ -200,11 +200,12 @@ async def websocket_conversation(websocket: WebSocket, user_id: str):
         logger.info("WebSocket disconnected", user_id=user_id)
 
 @app.post("/conversation/chat")
-async def chat_conversation(request: ConversationRequest, token: str = Depends(security)):
+async def chat_conversation(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """HTTP endpoint for AI conversation"""
     try:
         # Verify token and get user
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         # Compliance audit
         await compliance_audit_service.audit_conversation(user_id, request)
@@ -227,10 +228,11 @@ async def chat_conversation(request: ConversationRequest, token: str = Depends(s
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/conversation/stream")
-async def stream_conversation(request: ConversationRequest, token: str = Depends(security)):
+async def stream_conversation(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Streaming AI conversation endpoint"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         async def generate_response():
             async for chunk in ai_conversation_service.stream_response(
@@ -252,10 +254,11 @@ async def stream_conversation(request: ConversationRequest, token: str = Depends
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/voice/speech-to-text")
-async def speech_to_text(request: VoiceRequest, token: str = Depends(security)):
+async def speech_to_text(request: VoiceRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Convert speech to text"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         text = await voice_ai_service.speech_to_text(
             audio_data=request.audio_data,
@@ -279,10 +282,11 @@ async def speech_to_text(request: VoiceRequest, token: str = Depends(security)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/voice/text-to-speech")
-async def text_to_speech(request: ConversationRequest, token: str = Depends(security)):
+async def text_to_speech(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Convert text to speech"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         # Get AI response
         ai_response = await ai_conversation_service.process_message(
@@ -307,10 +311,11 @@ async def text_to_speech(request: ConversationRequest, token: str = Depends(secu
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/medical/analyze-image")
-async def analyze_medical_image(request: MedicalImageRequest, token: str = Depends(security)):
+async def analyze_medical_image(request: MedicalImageRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Analyze medical images using AI"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         # Compliance audit for medical data
         await compliance_audit_service.audit_medical_data_access(user_id, "image_analysis")
@@ -332,10 +337,11 @@ async def analyze_medical_image(request: MedicalImageRequest, token: str = Depen
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/medical/symptom-analysis")
-async def analyze_symptoms(request: ConversationRequest, token: str = Depends(security)):
+async def analyze_symptoms(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Analyze symptoms using AI"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         # Analyze symptoms
         analysis = await medical_ai_service.analyze_symptoms(
@@ -354,10 +360,11 @@ async def analyze_symptoms(request: ConversationRequest, token: str = Depends(se
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/medical/nutrition-suggestions")
-async def get_nutrition_suggestions(request: ConversationRequest, token: str = Depends(security)):
+async def get_nutrition_suggestions(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
     """Get AI-powered nutrition suggestions"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         suggestions = await medical_ai_service.get_nutrition_suggestions(
             user_profile=request.context,
@@ -372,10 +379,11 @@ async def get_nutrition_suggestions(request: ConversationRequest, token: str = D
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/compliance/audit-logs")
-async def get_audit_logs(token: str = Depends(security)):
+async def get_audit_logs(token: HTTPAuthorizationCredentials = Depends(security)):
     """Get compliance audit logs (admin only)"""
     try:
-        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
+        payload = verify_token(token.credentials) if token else None
+        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
         
         # Check if user is admin
         if not await ai_conversation_service.is_admin(user_id):
@@ -389,13 +397,14 @@ async def get_audit_logs(token: str = Depends(security)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/user/data/{user_id}")
-async def delete_user_data(user_id: str, token: str = Depends(security)):
+async def delete_user_data(user_id: str, token: HTTPAuthorizationCredentials = Depends(security)):
     """Delete user data for GDPR compliance"""
     try:
-        requesting_user = verify_token(token.credentials)
+        payload = verify_token(token.credentials) if token else None
+        requesting_user = payload.get("sub") if payload else None
         
         # Check if user is requesting their own data or is admin
-        if requesting_user != user_id and not await ai_conversation_service.is_admin(requesting_user):
+        if requesting_user and requesting_user != user_id and not await ai_conversation_service.is_admin(requesting_user):
             raise HTTPException(status_code=403, detail="Unauthorized")
         
         # Anonymize and delete user data
@@ -415,4 +424,4 @@ if __name__ == "__main__":
         port=8000,
         reload=True,
         log_level="info"
-    )        
+    )                    

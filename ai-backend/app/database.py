@@ -2,17 +2,17 @@
 Database connection and ORM setup using SQLAlchemy
 """
 
-from sqlalchemy import create_engine, Column, Integer, String, DateTime, Text, Boolean, Float, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, DateTime, Text, Boolean, Float, ForeignKey, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session, relationship
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from datetime import datetime
 import uuid
 import os
 from typing import Optional, Dict, Any
 from .core.encryption import encrypt_data, decrypt_data
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://medora:medora123@localhost:5432/medora_ai")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./medora_ai.db")
 
 engine = create_engine(DATABASE_URL, pool_size=20, max_overflow=0)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -44,7 +44,7 @@ class Conversation(Base):
     message = Column(Text, nullable=False)
     response = Column(Text, nullable=False)
     language = Column(String(10), default="en")
-    context = Column(JSONB)
+    context = Column(JSON)
     confidence_score = Column(Float)
     created_at = Column(DateTime, default=datetime.utcnow)
     
@@ -57,7 +57,7 @@ class MedicalAnalysis(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     analysis_type = Column(String(50), nullable=False)
     image_path = Column(String(255))
-    analysis_result = Column(JSONB, nullable=False)
+    analysis_result = Column(JSON, nullable=False)
     ai_explanation = Column(Text, nullable=False)
     confidence_score = Column(Float, nullable=False)
     severity_level = Column(String(20), nullable=False)
@@ -73,7 +73,7 @@ class AuditLog(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     action = Column(String(100), nullable=False)
     resource = Column(String(100), nullable=False)
-    details = Column(JSONB)
+    details = Column(JSON)
     ip_address = Column(String(45))
     user_agent = Column(Text)
     timestamp = Column(DateTime, default=datetime.utcnow)
@@ -83,11 +83,11 @@ class NutritionSuggestion(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    user_profile = Column(JSONB, nullable=False)
-    nutrition_analysis = Column(JSONB, nullable=False)
-    nutrition_plan = Column(JSONB, nullable=False)
-    recommendations = Column(JSONB, nullable=False)
-    meal_suggestions = Column(JSONB, nullable=False)
+    user_profile = Column(JSON, nullable=False)
+    nutrition_analysis = Column(JSON, nullable=False)
+    nutrition_plan = Column(JSON, nullable=False)
+    recommendations = Column(JSON, nullable=False)
+    meal_suggestions = Column(JSON, nullable=False)
     language = Column(String(10), default="en")
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -100,6 +100,10 @@ def get_db() -> Session:
 
 def create_tables():
     Base.metadata.create_all(bind=engine)
+
+async def init_db():
+    """Initialize database by creating all tables"""
+    create_tables()
 
 def encrypt_user_data(user_data: Dict[str, Any]) -> Dict[str, Any]:
     encrypted_data = user_data.copy()

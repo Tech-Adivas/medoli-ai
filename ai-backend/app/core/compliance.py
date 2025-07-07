@@ -3,7 +3,8 @@ ComplianceMiddleware for request/response auditing
 """
 
 from fastapi import Request, Response
-from fastapi.middleware.base import BaseHTTPMiddleware
+from fastapi import Request, Response
+from starlette.middleware.base import BaseHTTPMiddleware
 from typing import Callable, Dict, Any
 import time
 import json

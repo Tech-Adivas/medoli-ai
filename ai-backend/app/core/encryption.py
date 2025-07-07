@@ -22,7 +22,7 @@ class EncryptionService:
         self.fernet = Fernet(self.master_key)
         
     def _get_or_create_master_key(self) -> bytes:
-        key_file = os.getenv("ENCRYPTION_KEY_FILE", "/app/keys/master.key")
+        key_file = os.getenv("ENCRYPTION_KEY_FILE", "./keys/master.key")
         
         if os.path.exists(key_file):
             with open(key_file, 'rb') as f:

@@ -156,6 +156,8 @@ class MessageQueue:
 manager = ConnectionManager()
 message_queue = MessageQueue()
 
+WebSocketManager = ConnectionManager
+
 async def handle_websocket_message(websocket: WebSocket, connection_id: str, message: str):
     try:
         data = json.loads(message)
