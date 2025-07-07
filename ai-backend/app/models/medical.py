@@ -29,4 +29,15 @@ class SymptomAnalysis(BaseModel):
     analysis: str
     recommendations: List[str]
     severity: str  # low, medium, high, critical
-    created_at: datetime = datetime.utcnow() 
+    created_at: datetime = datetime.utcnow()
+
+class NutritionSuggestion(BaseModel):
+    """Nutrition suggestion model"""
+    user_id: str
+    user_profile: Dict[str, Any]
+    nutrition_analysis: Dict[str, Any]
+    nutrition_plan: Dict[str, Any]
+    recommendations: List[str]
+    meal_suggestions: List[Dict[str, Any]]
+    language: str = "en"
+    timestamp: datetime = datetime.utcnow()   
