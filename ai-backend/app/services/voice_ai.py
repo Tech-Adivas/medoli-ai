@@ -48,6 +48,26 @@ class VoiceAIService:
         self.whisper_api_key = os.getenv("OPENAI_API_KEY")
         self.azure_speech_key = os.getenv("AZURE_SPEECH_KEY")
         self.azure_speech_region = os.getenv("AZURE_SPEECH_REGION", "centralindia")
+        self.initialized = False
+        
+    async def initialize(self):
+        """Initialize the Voice AI Service"""
+        try:
+            logger.info("Initializing Voice AI Service")
+            
+            if not self.whisper_api_key:
+                logger.warning("OpenAI API key not found, speech-to-text will use mock responses")
+                
+            if not self.azure_speech_key:
+                logger.warning("Azure Speech key not found, text-to-speech will use mock responses")
+            
+            
+            self.initialized = True
+            logger.info("Voice AI Service initialized successfully")
+            
+        except Exception as e:
+            logger.error(f"Failed to initialize Voice AI Service: {e}")
+            self.initialized = False
 
     async def speech_to_text(self, audio_data: bytes, language: str = "en") -> VoiceProcessingResult:
         import time
