@@ -45,4 +45,6 @@ interface MedicalReportRepository : JpaRepository<MedicalReport, Long> {
     
     @Query("SELECT mr FROM MedicalReport mr WHERE mr.patient.id = :patientId ORDER BY mr.reportDate DESC LIMIT :limit")
     fun findRecentReportsByPatientId(@Param("patientId") patientId: Long, @Param("limit") limit: Int): List<MedicalReport>
-} 
+    
+    fun findByIdIn(ids: List<Long>): List<MedicalReport>
+}   
