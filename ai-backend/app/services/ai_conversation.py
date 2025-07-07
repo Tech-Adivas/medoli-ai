@@ -6,6 +6,7 @@ Handles real-time AI conversations with multiple AI models
 import asyncio
 import json
 import base64
+import os
 from typing import Dict, List, Any, AsyncGenerator, Optional
 from datetime import datetime, timedelta
 import structlog
@@ -72,29 +73,42 @@ class AIConversationService:
         try:
             logger.info("Initializing AI Conversation Service")
             
-            # Initialize OpenAI client
-            self.openai_client = openai.AsyncOpenAI(
-                api_key=settings.OPENAI_API_KEY,
-                base_url=settings.OPENAI_BASE_URL
-            )
+            # Initialize OpenAI client with fallback for testing
+            openai_key = getattr(settings, 'OPENAI_API_KEY', None) or os.getenv('OPENAI_API_KEY')
+            anthropic_key = getattr(settings, 'ANTHROPIC_API_KEY', None) or os.getenv('ANTHROPIC_API_KEY')
+            
+            if openai_key:
+                self.openai_client = openai.AsyncOpenAI(
+                    api_key=openai_key,
+                    base_url=getattr(settings, 'OPENAI_BASE_URL', None)
+                )
+                
+                # Initialize LangChain chat model
+                self.chat_model = ChatOpenAI(
+                    model_name="gpt-4",
+                    temperature=0.7,
+                    max_tokens=1000,
+                    openai_api_key=openai_key
+                )
+                
+                # Initialize embeddings
+                self.embeddings = OpenAIEmbeddings(
+                    openai_api_key=openai_key
+                )
+            else:
+                logger.warning("OpenAI API key not found, using mock responses for testing")
+                self.openai_client = None
+                self.chat_model = None
+                self.embeddings = None
             
             # Initialize Anthropic client
-            self.anthropic_client = anthropic.AsyncAnthropic(
-                api_key=settings.ANTHROPIC_API_KEY
-            )
-            
-            # Initialize LangChain chat model
-            self.chat_model = ChatOpenAI(
-                model_name="gpt-4",
-                temperature=0.7,
-                max_tokens=1000,
-                openai_api_key=settings.OPENAI_API_KEY
-            )
-            
-            # Initialize embeddings
-            self.embeddings = OpenAIEmbeddings(
-                openai_api_key=settings.OPENAI_API_KEY
-            )
+            if anthropic_key:
+                self.anthropic_client = anthropic.AsyncAnthropic(
+                    api_key=anthropic_key
+                )
+            else:
+                logger.warning("Anthropic API key not found, using mock responses for testing")
+                self.anthropic_client = None
             
             # Initialize vector store for medical knowledge
             await self._initialize_medical_knowledge()
@@ -298,8 +312,11 @@ class AIConversationService:
             ]
             
             # Get AI response
-            response = await self.chat_model.agenerate([messages])
-            ai_message = response.generations[0][0].text
+            if self.chat_model:
+                response = await self.chat_model.agenerate([messages])
+                ai_message = response.generations[0][0].text
+            else:
+                ai_message = f"Mock AI response for testing: I understand your message '{message}' in {language}. This is a test response from Medora AI healthcare assistant."
             
             # Update memory
             memory.chat_memory.add_user_message(message)
@@ -382,14 +399,25 @@ class AIConversationService:
             Return only the intent category.
             """
             
-            response = await self.openai_client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": intent_prompt}],
-                max_tokens=50,
-                temperature=0.1
-            )
-            
-            return response.choices[0].message.content.strip().lower()
+            if self.openai_client:
+                response = await self.openai_client.chat.completions.create(
+                    model="gpt-4",
+                    messages=[{"role": "user", "content": intent_prompt}],
+                    max_tokens=50,
+                    temperature=0.1
+                )
+                
+                return response.choices[0].message.content.strip().lower()
+            else:
+                # Mock intent analysis for testing
+                if "emergency" in message.lower() or "urgent" in message.lower():
+                    return "emergency"
+                elif "symptom" in message.lower() or "pain" in message.lower():
+                    return "symptom_analysis"
+                elif "nutrition" in message.lower() or "diet" in message.lower():
+                    return "nutrition_advice"
+                else:
+                    return "general_health"
             
         except Exception as e:
             logger.error("Failed to analyze intent", error=str(e))
@@ -543,4 +571,4 @@ class AIConversationService:
             
         except Exception as e:
             logger.error("Failed to delete user data", error=str(e))
-            raise 
+            raise      
