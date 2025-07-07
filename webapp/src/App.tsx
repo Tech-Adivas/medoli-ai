@@ -14,11 +14,178 @@ import {
   theme,
   Heading,
   Container,
-  Icon
+  Icon,
+  Flex,
+  Badge,
+  Grid,
+  Card,
+  CardHeader,
+  CardBody,
+  Avatar,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalCloseButton,
+  ModalBody,
+  Input,
+  Select
 } from '@chakra-ui/react';
 import { BrowserRouter as Router } from 'react-router-dom';
-import { FaRobot, FaHeartbeat, FaCamera, FaUser, FaRocket } from 'react-icons/fa';
+import { FaRobot, FaHeartbeat, FaCamera, FaUser, FaRocket, FaImage } from 'react-icons/fa';
 import InnovativeFeatures from './components/InnovativeFeatures';
+
+interface ChatMessage {
+  id: string;
+  text: string;
+  isUser: boolean;
+  timestamp?: Date;
+  confidence?: number;
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  role?: string;
+}
+
+// Chat Interface Component
+const ChatInterface: React.FC = () => {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [inputMessage, setInputMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSendMessage = async () => {
+    if (!inputMessage.trim()) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      text: inputMessage,
+      isUser: true,
+      timestamp: new Date()
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputMessage('');
+    setIsLoading(true);
+
+    setTimeout(() => {
+      const aiResponse: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        text: "I'm here to help with your healthcare needs. How can I assist you today?",
+        isUser: false,
+        timestamp: new Date(),
+        confidence: 0.95
+      };
+      setMessages(prev => [...prev, aiResponse]);
+      setIsLoading(false);
+    }, 1000);
+  };
+
+  return (
+    <VStack spacing={4} h="600px">
+      <Box flex={1} w="full" overflowY="auto" border="1px" borderColor="gray.200" borderRadius="lg" p={4}>
+        <VStack spacing={3} align="stretch">
+          {messages.map(message => (
+            <MessageBubble key={message.id} message={message} />
+          ))}
+          {isLoading && (
+            <Flex justify="flex-start">
+              <Box bg="gray.100" px={4} py={3} borderRadius="lg">
+                <Text fontSize="sm">AI is typing...</Text>
+              </Box>
+            </Flex>
+          )}
+        </VStack>
+      </Box>
+      <HStack w="full">
+        <Input
+          value={inputMessage}
+          onChange={(e) => setInputMessage(e.target.value)}
+          placeholder="Type your health question..."
+          onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+        />
+        <Button onClick={handleSendMessage} colorScheme="blue" isLoading={isLoading}>
+          Send
+        </Button>
+      </HStack>
+    </VStack>
+  );
+};
+
+// Medical Analysis Component
+const MedicalAnalysis: React.FC = () => {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setAnalysisResult(null);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!selectedFile) return;
+    
+    setIsAnalyzing(true);
+    setTimeout(() => {
+      setAnalysisResult("Analysis complete: The medical image shows normal findings. No immediate concerns detected. Confidence: 92%");
+      setIsAnalyzing(false);
+    }, 2000);
+  };
+
+  return (
+    <VStack spacing={6}>
+      <CameraInterface onFileUpload={handleFileUpload} />
+      
+      {selectedFile && (
+        <Card w="full" maxW="600px">
+          <CardBody>
+            <VStack spacing={4}>
+              <Text fontWeight="bold">Selected: {selectedFile.name}</Text>
+              <Button 
+                onClick={handleAnalyze} 
+                colorScheme="green" 
+                isLoading={isAnalyzing}
+                loadingText="Analyzing..."
+              >
+                Analyze Image
+              </Button>
+            </VStack>
+          </CardBody>
+        </Card>
+      )}
+
+      {analysisResult && (
+        <Card w="full" maxW="600px">
+          <CardHeader>
+            <Heading size="md">Analysis Result</Heading>
+          </CardHeader>
+          <CardBody>
+            <Text>{analysisResult}</Text>
+          </CardBody>
+        </Card>
+      )}
+    </VStack>
+  );
+};
+
+// User Profile Component
+const UserProfile: React.FC = () => {
+  const [user] = useState<User>({
+    id: '1',
+    name: 'John Doe',
+    email: 'john.doe@example.com',
+    role: 'Patient'
+  });
+
+  return <ProfileInterface user={user} />;
+};
 
 function App() {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -444,4 +611,4 @@ const SettingsModal: React.FC<{
   );
 };
 
-export default App;  
+export default App;      
