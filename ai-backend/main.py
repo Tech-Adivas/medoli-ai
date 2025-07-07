@@ -119,17 +119,17 @@ class ConversationRequest(BaseModel):
     message: str
     language: str = "en"
     context: Dict[str, Any] = {}
-    user_id: str = None
+    user_id: Optional[str] = None
 
 class VoiceRequest(BaseModel):
     audio_data: str  # Base64 encoded audio
     language: str = "en"
-    user_id: str = None
+    user_id: Optional[str] = None
 
 class MedicalImageRequest(BaseModel):
     image_data: str  # Base64 encoded image
     image_type: str  # X-RAY, ECG, ULTRASOUND, etc.
-    user_id: str = None
+    user_id: Optional[str] = None
 
 @app.get("/health", response_model=HealthCheck)
 async def health_check():
@@ -204,14 +204,14 @@ async def chat_conversation(request: ConversationRequest, token: str = Depends(s
     """HTTP endpoint for AI conversation"""
     try:
         # Verify token and get user
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         # Compliance audit
         await compliance_audit_service.audit_conversation(user_id, request)
         
         # Process with AI
         response = await ai_conversation_service.process_message(
-            user_id=user_id,
+            user_id=user_id or "anonymous",
             message=request.message,
             language=request.language,
             context=request.context
@@ -230,11 +230,11 @@ async def chat_conversation(request: ConversationRequest, token: str = Depends(s
 async def stream_conversation(request: ConversationRequest, token: str = Depends(security)):
     """Streaming AI conversation endpoint"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         async def generate_response():
             async for chunk in ai_conversation_service.stream_response(
-                user_id=user_id,
+                user_id=user_id or "anonymous",
                 message=request.message,
                 language=request.language,
                 context=request.context
@@ -255,7 +255,7 @@ async def stream_conversation(request: ConversationRequest, token: str = Depends
 async def speech_to_text(request: VoiceRequest, token: str = Depends(security)):
     """Convert speech to text"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         text = await voice_ai_service.speech_to_text(
             audio_data=request.audio_data,
@@ -264,7 +264,7 @@ async def speech_to_text(request: VoiceRequest, token: str = Depends(security)):
         
         # Process with AI conversation
         ai_response = await ai_conversation_service.process_message(
-            user_id=user_id,
+            user_id=user_id or "anonymous",
             message=text,
             language=request.language
         )
@@ -282,11 +282,11 @@ async def speech_to_text(request: VoiceRequest, token: str = Depends(security)):
 async def text_to_speech(request: ConversationRequest, token: str = Depends(security)):
     """Convert text to speech"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         # Get AI response
         ai_response = await ai_conversation_service.process_message(
-            user_id=user_id,
+            user_id=user_id or "anonymous",
             message=request.message,
             language=request.language
         )
@@ -310,7 +310,7 @@ async def text_to_speech(request: ConversationRequest, token: str = Depends(secu
 async def analyze_medical_image(request: MedicalImageRequest, token: str = Depends(security)):
     """Analyze medical images using AI"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         # Compliance audit for medical data
         await compliance_audit_service.audit_medical_data_access(user_id, "image_analysis")
@@ -319,7 +319,7 @@ async def analyze_medical_image(request: MedicalImageRequest, token: str = Depen
         analysis = await medical_ai_service.analyze_medical_image(
             image_data=request.image_data,
             image_type=request.image_type,
-            user_id=user_id
+            user_id=user_id or "anonymous"
         )
         
         # Log medical analysis for compliance
@@ -335,13 +335,13 @@ async def analyze_medical_image(request: MedicalImageRequest, token: str = Depen
 async def analyze_symptoms(request: ConversationRequest, token: str = Depends(security)):
     """Analyze symptoms using AI"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         # Analyze symptoms
         analysis = await medical_ai_service.analyze_symptoms(
             symptoms=request.message,
             language=request.language,
-            user_id=user_id
+            user_id=user_id or "anonymous"
         )
         
         # Log for compliance
@@ -357,12 +357,12 @@ async def analyze_symptoms(request: ConversationRequest, token: str = Depends(se
 async def get_nutrition_suggestions(request: ConversationRequest, token: str = Depends(security)):
     """Get AI-powered nutrition suggestions"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         suggestions = await medical_ai_service.get_nutrition_suggestions(
             user_profile=request.context,
             language=request.language,
-            user_id=user_id
+            user_id=user_id or "anonymous"
         )
         
         return suggestions
@@ -375,7 +375,7 @@ async def get_nutrition_suggestions(request: ConversationRequest, token: str = D
 async def get_audit_logs(token: str = Depends(security)):
     """Get compliance audit logs (admin only)"""
     try:
-        user_id = verify_token(token.credentials)
+        user_id = verify_token(token) if isinstance(token, str) else verify_token(token.credentials) if token else None
         
         # Check if user is admin
         if not await ai_conversation_service.is_admin(user_id):
@@ -415,4 +415,4 @@ if __name__ == "__main__":
         port=8000,
         reload=True,
         log_level="info"
-    ) 
+    )        

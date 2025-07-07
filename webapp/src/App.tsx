@@ -1,542 +1,95 @@
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  ChakraProvider,
-  Box,
-  VStack,
+import React, { useState } from 'react';
+import { 
+  ChakraProvider, 
+  Box, 
+  VStack, 
   HStack,
   Text,
-  Input,
   Button,
-  IconButton,
-  useToast,
-  Container,
-  Flex,
-  Grid,
-  GridItem,
-  Card,
-  CardBody,
-  CardHeader,
-  Heading,
-  Badge,
-  Avatar,
-  Divider,
   Tabs,
   TabList,
   TabPanels,
   Tab,
   TabPanel,
-  Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalCloseButton,
-  useDisclosure,
-  Select,
-  Textarea,
-  Image,
-  Spinner,
-  Alert,
-  AlertIcon,
-  AlertTitle,
-  AlertDescription,
+  theme,
+  Heading,
+  Container,
+  Icon
 } from '@chakra-ui/react';
-import {
-  FaMicrophone,
-  FaMicrophoneSlash,
-  FaPaperPlane,
-  FaCamera,
-  FaImage,
-  FaHeart,
-  FaUser,
-  FaCog,
-  FaSignOutAlt,
-  FaLanguage,
-  FaVolumeUp,
-  FaVolumeMute,
-  FaFileUpload,
-  FaTimes,
-  FaCheck,
-  FaExclamationTriangle,
-} from 'react-icons/fa';
-import { theme } from './theme';
-import { ChatMessage, User, MedicalAnalysis, SymptomAnalysis } from './types';
-import { AIService } from './services/aiService';
-import { VoiceService } from './services/voiceService';
-import { FileService } from './services/fileService';
+import { BrowserRouter as Router } from 'react-router-dom';
+import { FaRobot, FaHeartbeat, FaCamera, FaUser, FaRocket } from 'react-icons/fa';
+import InnovativeFeatures from './components/InnovativeFeatures';
 
-const App: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isTextToSpeechEnabled, setIsTextToSpeechEnabled] = useState(false);
-  const [activeTab, setActiveTab] = useState(0);
-  
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const toast = useToast();
-  
-  const { isOpen: isLoginOpen, onOpen: onLoginOpen, onClose: onLoginClose } = useDisclosure();
-  const { isOpen: isSettingsOpen, onOpen: onSettingsOpen, onClose: onSettingsClose } = useDisclosure();
-  
-  const aiService = new AIService();
-  const voiceService = new VoiceService();
-  const fileService = new FileService();
-
-  const languages = [
-    { code: 'en', name: 'English', native: 'English' },
-    { code: 'hi', name: 'Hindi', native: 'हिंदी' },
-    { code: 'ta', name: 'Tamil', native: 'தமிழ்' },
-    { code: 'te', name: 'Telugu', native: 'తెలుగు' },
-    { code: 'bn', name: 'Bengali', native: 'বাংলা' },
-    { code: 'mr', name: 'Marathi', native: 'मराठी' },
-    { code: 'gu', name: 'Gujarati', native: 'ગુજરાતી' },
-    { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ' },
-    { code: 'ml', name: 'Malayalam', native: 'മലയാളം' },
-    { code: 'pa', name: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
-    { code: 'or', name: 'Odia', native: 'ଓଡ଼ିଆ' },
-    { code: 'as', name: 'Assamese', native: 'অসমীয়া' },
-  ];
-
-  useEffect(() => {
-    // Check authentication status
-    checkAuthStatus();
-    
-    // Add welcome message
-    if (messages.length === 0) {
-      addWelcomeMessage();
-    }
-  }, []);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const checkAuthStatus = async () => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      try {
-        const userData = await aiService.getUserProfile(token);
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        localStorage.removeItem('authToken');
-        setIsAuthenticated(false);
-      }
-    }
-  };
-
-  const addWelcomeMessage = () => {
-    const welcomeMessage: ChatMessage = {
-      id: Date.now().toString(),
-      text: 'Hello! I\'m Medora, your AI healthcare assistant. How can I help you today?',
-      isUser: false,
-      timestamp: new Date(),
-      language: selectedLanguage,
-    };
-    setMessages([welcomeMessage]);
-  };
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
-
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      text: inputMessage,
-      isUser: true,
-      timestamp: new Date(),
-      language: selectedLanguage,
-    };
-
-    setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
-    setIsLoading(true);
-
-    try {
-      const response = await aiService.sendMessage(inputMessage, selectedLanguage);
-      
-      const aiMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        text: response.response,
-        isUser: false,
-        timestamp: new Date(),
-        language: selectedLanguage,
-        confidence: response.confidence,
-        intent: response.intent,
-      };
-
-      setMessages(prev => [...prev, aiMessage]);
-
-      // Text-to-speech if enabled
-      if (isTextToSpeechEnabled) {
-        voiceService.speak(response.response, selectedLanguage);
-      }
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to send message. Please try again.',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVoiceInput = async () => {
-    if (isListening) {
-      setIsListening(false);
-      voiceService.stopListening();
-    } else {
-      setIsListening(true);
-      try {
-        const text = await voiceService.startListening(selectedLanguage);
-        if (text) {
-          setInputMessage(text);
-          // Auto-send voice message
-          setTimeout(() => {
-            setInputMessage(text);
-            handleSendMessage();
-          }, 100);
-        }
-      } catch (error) {
-        toast({
-          title: 'Voice Recognition Error',
-          description: 'Failed to recognize speech. Please try again.',
-          status: 'error',
-          duration: 3000,
-          isClosable: true,
-        });
-      } finally {
-        setIsListening(false);
-      }
-    }
-  };
-
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setIsLoading(true);
-      const analysis = await fileService.analyzeMedicalImage(file);
-      
-      const aiMessage: ChatMessage = {
-        id: Date.now().toString(),
-        text: `Medical Image Analysis:\n${analysis.ai_explanation}`,
-        isUser: false,
-        timestamp: new Date(),
-        language: selectedLanguage,
-        medicalAnalysis: analysis,
-      };
-
-      setMessages(prev => [...prev, aiMessage]);
-    } catch (error) {
-      toast({
-        title: 'Analysis Error',
-        description: 'Failed to analyze medical image. Please try again.',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleLogin = async (email: string, password: string) => {
-    try {
-      const response = await aiService.login(email, password);
-      localStorage.setItem('authToken', response.access_token);
-      setUser(response.user);
-      setIsAuthenticated(true);
-      onLoginClose();
-      toast({
-        title: 'Success',
-        description: 'Logged in successfully!',
-        status: 'success',
-        duration: 3000,
-        isClosable: true,
-      });
-    } catch (error) {
-      toast({
-        title: 'Login Error',
-        description: 'Invalid credentials. Please try again.',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-      });
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('authToken');
-    setUser(null);
-    setIsAuthenticated(false);
-    toast({
-      title: 'Logged Out',
-      description: 'You have been logged out successfully.',
-      status: 'info',
-      duration: 3000,
-      isClosable: true,
-    });
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <ChakraProvider theme={theme}>
-        <LoginModal isOpen={true} onClose={() => {}} onLogin={handleLogin} />
-      </ChakraProvider>
-    );
-  }
+function App() {
+  const [selectedTab, setSelectedTab] = useState(0);
 
   return (
     <ChakraProvider theme={theme}>
-      <Box minH="100vh" bg="gray.50">
-        {/* Header */}
-        <Box bg="white" boxShadow="sm" borderBottom="1px" borderColor="gray.200">
-          <Container maxW="container.xl">
-            <Flex justify="space-between" align="center" py={4}>
-              <HStack spacing={4}>
-                <Avatar name="Medora AI" bg="blue.500" />
-                <VStack align="start" spacing={0}>
-                  <Heading size="md" color="blue.600">Medora AI</Heading>
-                  <Text fontSize="sm" color="gray.600">Healthcare Assistant</Text>
-                </VStack>
+      <Router>
+        <Box minH="100vh" bg="gray.50">
+          <Box bg="white" shadow="sm" borderBottom="1px" borderColor="gray.200">
+            <Container maxW="container.xl" py={4}>
+              <HStack justify="space-between">
+                <HStack spacing={3}>
+                  <Icon as={FaHeartbeat} color="green.500" boxSize={8} />
+                  <VStack align="start" spacing={0}>
+                    <Heading size="lg" color="green.600">Medora AI</Heading>
+                    <Text fontSize="sm" color="gray.600">Healthcare for Rural India</Text>
+                  </VStack>
+                </HStack>
+                <HStack spacing={4}>
+                  <Text fontSize="sm" color="gray.600">🇮🇳 Serving Rural Communities</Text>
+                </HStack>
               </HStack>
-              
-              <HStack spacing={4}>
-                <Select
-                  value={selectedLanguage}
-                  onChange={(e) => setSelectedLanguage(e.target.value)}
-                  size="sm"
-                  w="auto"
-                  minW="120px"
-                >
-                  {languages.map(lang => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.native}
-                    </option>
-                  ))}
-                </Select>
-                
-                <IconButton
-                  aria-label="Text to Speech"
-                  icon={isTextToSpeechEnabled ? <FaVolumeUp /> : <FaVolumeMute />}
-                  onClick={() => setIsTextToSpeechEnabled(!isTextToSpeechEnabled)}
-                  size="sm"
-                  variant="ghost"
-                />
-                
-                <IconButton
-                  aria-label="Settings"
-                  icon={<FaCog />}
-                  onClick={onSettingsOpen}
-                  size="sm"
-                  variant="ghost"
-                />
-                
-                <IconButton
-                  aria-label="Logout"
-                  icon={<FaSignOutAlt />}
-                  onClick={handleLogout}
-                  size="sm"
-                  variant="ghost"
-                  colorScheme="red"
-                />
-              </HStack>
-            </Flex>
+            </Container>
+          </Box>
+
+          <Container maxW="container.xl" py={6}>
+            <Tabs index={selectedTab} onChange={setSelectedTab} variant="enclosed" colorScheme="green">
+              <TabList>
+                <Tab>
+                  <Icon as={FaRobot} mr={2} />
+                  AI Assistant
+                </Tab>
+                <Tab>
+                  <Icon as={FaHeartbeat} mr={2} />
+                  Health Dashboard
+                </Tab>
+                <Tab>
+                  <Icon as={FaCamera} mr={2} />
+                  Medical Analysis
+                </Tab>
+                <Tab>
+                  <Icon as={FaUser} mr={2} />
+                  Profile
+                </Tab>
+                <Tab>
+                  <Icon as={FaRocket} mr={2} />
+                  Innovative Features
+                </Tab>
+              </TabList>
+
+              <TabPanels>
+                <TabPanel>
+                  <ChatInterface />
+                </TabPanel>
+                <TabPanel>
+                  <HealthDashboard />
+                </TabPanel>
+                <TabPanel>
+                  <MedicalAnalysis />
+                </TabPanel>
+                <TabPanel>
+                  <UserProfile />
+                </TabPanel>
+                <TabPanel>
+                  <InnovativeFeatures />
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
           </Container>
         </Box>
-
-        {/* Main Content */}
-        <Container maxW="container.xl" py={6}>
-          <Tabs index={activeTab} onChange={setActiveTab}>
-            <TabList>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaMicrophone />
-                  <Text>Chat</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaHeart />
-                  <Text>Health</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaCamera />
-                  <Text>Camera</Text>
-                </HStack>
-              </Tab>
-              <Tab>
-                <HStack spacing={2}>
-                  <FaUser />
-                  <Text>Profile</Text>
-                </HStack>
-              </Tab>
-            </TabList>
-
-            <TabPanels>
-              {/* Chat Tab */}
-              <TabPanel>
-                <Grid templateColumns="1fr 300px" gap={6}>
-                  <GridItem>
-                    <Card>
-                      <CardBody p={0}>
-                        {/* Messages */}
-                        <Box h="500px" overflowY="auto" p={4}>
-                          <VStack spacing={4} align="stretch">
-                            {messages.map((message) => (
-                              <MessageBubble key={message.id} message={message} />
-                            ))}
-                            {isLoading && (
-                              <Flex justify="center">
-                                <Spinner size="md" color="blue.500" />
-                              </Flex>
-                            )}
-                            <div ref={messagesEndRef} />
-                          </VStack>
-                        </Box>
-                        
-                        <Divider />
-                        
-                        {/* Input Area */}
-                        <Box p={4}>
-                          <HStack spacing={3}>
-                            <IconButton
-                              aria-label="Voice Input"
-                              icon={isListening ? <FaMicrophoneSlash /> : <FaMicrophone />}
-                              onClick={handleVoiceInput}
-                              colorScheme={isListening ? 'red' : 'blue'}
-                              variant={isListening ? 'solid' : 'outline'}
-                            />
-                            
-                            <Input
-                              value={inputMessage}
-                              onChange={(e) => setInputMessage(e.target.value)}
-                              placeholder="Type your message..."
-                              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                              disabled={isLoading}
-                            />
-                            
-                            <IconButton
-                              aria-label="Send"
-                              icon={<FaPaperPlane />}
-                              onClick={handleSendMessage}
-                              colorScheme="blue"
-                              disabled={!inputMessage.trim() || isLoading}
-                            />
-                          </HStack>
-                        </Box>
-                      </CardBody>
-                    </Card>
-                  </GridItem>
-                  
-                  {/* Quick Actions Sidebar */}
-                  <GridItem>
-                    <VStack spacing={4} align="stretch">
-                      <Card>
-                        <CardHeader>
-                          <Heading size="md">Quick Actions</Heading>
-                        </CardHeader>
-                        <CardBody>
-                          <VStack spacing={3}>
-                            <Button
-                              leftIcon={<FaCamera />}
-                              onClick={() => fileInputRef.current?.click()}
-                              colorScheme="blue"
-                              variant="outline"
-                              w="full"
-                            >
-                              Analyze Medical Image
-                            </Button>
-                            
-                            <Button
-                              leftIcon={<FaHeart />}
-                              colorScheme="green"
-                              variant="outline"
-                              w="full"
-                            >
-                              Symptom Checker
-                            </Button>
-                            
-                            <Button
-                              leftIcon={<FaImage />}
-                              colorScheme="purple"
-                              variant="outline"
-                              w="full"
-                            >
-                              Nutrition Guide
-                            </Button>
-                          </VStack>
-                        </CardBody>
-                      </Card>
-                      
-                      <Card>
-                        <CardHeader>
-                          <Heading size="md">Recent Conversations</Heading>
-                        </CardHeader>
-                        <CardBody>
-                          <Text fontSize="sm" color="gray.600">
-                            No recent conversations
-                          </Text>
-                        </CardBody>
-                      </Card>
-                    </VStack>
-                  </GridItem>
-                </Grid>
-              </TabPanel>
-
-              {/* Health Tab */}
-              <TabPanel>
-                <HealthDashboard />
-              </TabPanel>
-
-              {/* Camera Tab */}
-              <TabPanel>
-                <CameraInterface onFileUpload={handleFileUpload} />
-              </TabPanel>
-
-              {/* Profile Tab */}
-              <TabPanel>
-                <ProfileInterface user={user} />
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
-        </Container>
-
-        {/* Hidden file input */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileUpload}
-          style={{ display: 'none' }}
-        />
-
-        {/* Settings Modal */}
-        <SettingsModal
-          isOpen={isSettingsOpen}
-          onClose={onSettingsClose}
-          isTextToSpeechEnabled={isTextToSpeechEnabled}
-          onTextToSpeechToggle={setIsTextToSpeechEnabled}
-          selectedLanguage={selectedLanguage}
-          onLanguageChange={setSelectedLanguage}
-          languages={languages}
-        />
-      </Box>
+      </Router>
     </ChakraProvider>
   );
 };
@@ -891,4 +444,4 @@ const SettingsModal: React.FC<{
   );
 };
 
-export default App; 
+export default App;  
