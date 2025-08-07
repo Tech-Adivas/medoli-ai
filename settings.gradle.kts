@@ -37,7 +37,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "medora-ai"
+rootProject.name = "medoli-ai"
 
 // Include all subprojects
 include(":backend")

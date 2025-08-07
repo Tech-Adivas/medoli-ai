@@ -1,0 +1,511 @@
+/* OTP Authentication Component Styles */
+.otp-auth {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 20px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.otp-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+}
+
+.back-btn {
+  padding: 10px 15px;
+  border: 2px solid #3498db;
+  background: white;
+  color: #3498db;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.back-btn:hover {
+  background: #3498db;
+  color: white;
+}
+
+.otp-title {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+/* Error Messages */
+.error-message {
+  background: #fee;
+  border: 2px solid #f44336;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.error-message p {
+  color: #d32f2f;
+  font-size: 1.1rem;
+  margin: 0 0 15px 0;
+  font-weight: 500;
+}
+
+.retry-btn {
+  padding: 8px 16px;
+  background: #f44336;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 0.3s ease;
+}
+
+.retry-btn:hover {
+  background: #d32f2f;
+}
+
+/* Contact Section */
+.contact-section {
+  text-align: center;
+}
+
+.section-subtitle {
+  font-size: 1.2rem;
+  color: #555;
+  margin-bottom: 25px;
+  font-weight: 500;
+}
+
+.input-group {
+  margin-bottom: 25px;
+}
+
+.contact-input {
+  width: 100%;
+  padding: 18px 20px;
+  border: 3px solid #e0e0e0;
+  border-radius: 15px;
+  font-size: 1.2rem;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+.contact-input:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.contact-input:disabled {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.request-btn {
+  width: 100%;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 15px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.request-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.request-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* OTP Section */
+.otp-section {
+  text-align: center;
+}
+
+.otp-sent-message {
+  background: #e8f5e8;
+  border: 2px solid #4caf50;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 25px;
+}
+
+.success-icon {
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+.otp-sent-message p {
+  margin: 5px 0;
+  color: #2e7d32;
+  font-weight: 500;
+}
+
+.contact-display {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1b5e20;
+}
+
+.otp-input {
+  width: 100%;
+  padding: 18px 20px;
+  border: 3px solid #e0e0e0;
+  border-radius: 15px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 8px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+.otp-input:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.otp-input:disabled {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.otp-actions {
+  margin-bottom: 20px;
+}
+
+.verify-btn {
+  width: 100%;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+  color: white;
+  border: none;
+  border-radius: 15px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  margin-bottom: 15px;
+}
+
+.verify-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.verify-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.resend-section {
+  margin-top: 15px;
+}
+
+.countdown {
+  color: #666;
+  font-size: 1rem;
+  margin: 0;
+  font-weight: 500;
+}
+
+.resend-btn {
+  background: none;
+  border: 2px solid #3498db;
+  color: #3498db;
+  padding: 10px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.resend-btn:hover:not(:disabled) {
+  background: #3498db;
+  color: white;
+}
+
+.resend-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.change-contact-btn {
+  background: none;
+  border: 2px solid #95a5a6;
+  color: #7f8c8d;
+  padding: 10px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.change-contact-btn:hover {
+  background: #95a5a6;
+  color: white;
+}
+
+/* Processing Overlay */
+.processing-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.processing-overlay .spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.processing-overlay p {
+  font-size: 1.2rem;
+  color: #333;
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .otp-auth {
+    margin: 10px;
+    padding: 15px;
+    border-radius: 15px;
+  }
+  
+  .otp-title {
+    font-size: 1.5rem;
+  }
+  
+  .section-subtitle {
+    font-size: 1.1rem;
+  }
+  
+  .contact-input,
+  .otp-input {
+    padding: 15px 18px;
+    font-size: 1.1rem;
+  }
+  
+  .otp-input {
+    letter-spacing: 6px;
+  }
+  
+  .request-btn,
+  .verify-btn {
+    padding: 15px 18px;
+    font-size: 1.1rem;
+  }
+  
+  .back-btn {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .otp-auth {
+    margin: 5px;
+    padding: 10px;
+  }
+  
+  .otp-title {
+    font-size: 1.3rem;
+  }
+  
+  .section-subtitle {
+    font-size: 1rem;
+  }
+  
+  .contact-input,
+  .otp-input {
+    padding: 12px 15px;
+    font-size: 1rem;
+  }
+  
+  .otp-input {
+    letter-spacing: 4px;
+  }
+  
+  .request-btn,
+  .verify-btn {
+    padding: 12px 15px;
+    font-size: 1rem;
+  }
+  
+  .otp-sent-message {
+    padding: 15px;
+  }
+  
+  .success-icon {
+    font-size: 1.5rem;
+  }
+}
+
+/* Accessibility Features */
+@media (prefers-reduced-motion: reduce) {
+  .request-btn,
+  .verify-btn,
+  .resend-btn,
+  .change-contact-btn,
+  .back-btn {
+    transition: none;
+  }
+  
+  .processing-overlay .spinner {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: high) {
+  .otp-auth {
+    border: 3px solid #000;
+  }
+  
+  .contact-input,
+  .otp-input {
+    border-width: 3px;
+  }
+  
+  .error-message {
+    border-width: 3px;
+  }
+}
+
+/* Focus Indicators */
+.contact-input:focus,
+.otp-input:focus,
+.request-btn:focus,
+.verify-btn:focus,
+.resend-btn:focus,
+.change-contact-btn:focus,
+.back-btn:focus,
+.retry-btn:focus {
+  outline: 3px solid #3498db;
+  outline-offset: 2px;
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .contact-input:focus,
+  .otp-input:focus,
+  .request-btn:focus,
+  .verify-btn:focus,
+  .resend-btn:focus,
+  .change-contact-btn:focus,
+  .back-btn:focus,
+  .retry-btn:focus {
+    outline: 3px solid #000;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .otp-auth {
+    background: #1a1a1a;
+    color: #fff;
+  }
+  
+  .otp-title {
+    color: #fff;
+  }
+  
+  .section-subtitle {
+    color: #ccc;
+  }
+  
+  .contact-input,
+  .otp-input {
+    background: #2d2d2d;
+    border-color: #555;
+    color: #fff;
+  }
+  
+  .contact-input:focus,
+  .otp-input:focus {
+    border-color: #3498db;
+  }
+  
+  .contact-input:disabled,
+  .otp-input:disabled {
+    background: #1a1a1a;
+    color: #666;
+  }
+  
+  .error-message {
+    background: #2d1a1a;
+    border-color: #ff6b6b;
+  }
+  
+  .error-message p {
+    color: #ff6b6b;
+  }
+  
+  .otp-sent-message {
+    background: #1a2d1a;
+    border-color: #4caf50;
+  }
+  
+  .otp-sent-message p {
+    color: #4caf50;
+  }
+  
+  .contact-display {
+    color: #4caf50;
+  }
+  
+  .countdown {
+    color: #aaa;
+  }
+  
+  .processing-overlay {
+    background: rgba(26, 26, 26, 0.95);
+  }
+  
+  .processing-overlay p {
+    color: #fff;
+  }
+} 

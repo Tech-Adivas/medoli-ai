@@ -1,0 +1,8 @@
+from openai import OpenAI
+
+client = OpenAI(api_key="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")
+completion = client.chat.completions.create(
+    model="gpt-3.5-turbo",
+    messages=[{"role": "user", "content": "Hello, world!"}]
+)
+print(completion.choices[0].message.content)

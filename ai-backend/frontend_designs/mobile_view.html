@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medora AI - Mobile View</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #F8FAFC;
+            color: #1F2937;
+            line-height: 1.6;
+        }
+
+        .mobile-container {
+            max-width: 375px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Header */
+        .mobile-header {
+            background: #2563EB;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mobile-logo {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .mobile-menu {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .mobile-icon {
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        /* Navigation */
+        .mobile-nav {
+            background: white;
+            padding: 12px 20px;
+            border-bottom: 1px solid #E5E7EB;
+            overflow-x: auto;
+        }
+
+        .mobile-nav-tabs {
+            display: flex;
+            gap: 20px;
+            list-style: none;
+            white-space: nowrap;
+        }
+
+        .mobile-nav-tab {
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mobile-nav-tab.active {
+            background: #2563EB;
+            color: white;
+        }
+
+        .mobile-nav-tab:not(.active) {
+            color: #6B7280;
+        }
+
+        /* Main Content */
+        .mobile-content {
+            padding: 20px;
+        }
+
+        .mobile-section {
+            margin-bottom: 24px;
+        }
+
+        .mobile-section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1F2937;
+        }
+
+        /* Upload Area */
+        .mobile-upload {
+            border: 2px dashed #D1D5DB;
+            border-radius: 12px;
+            padding: 32px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .mobile-upload-icon {
+            font-size: 32px;
+            color: #6B7280;
+            margin-bottom: 12px;
+        }
+
+        .mobile-upload-text {
+            color: #6B7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .mobile-upload-formats {
+            font-size: 12px;
+            color: #9CA3AF;
+        }
+
+        /* Analysis Options */
+        .mobile-options {
+            background: #F9FAFB;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .mobile-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        .mobile-option:last-child {
+            border-bottom: none;
+        }
+
+        .mobile-checkbox {
+            width: 20px;
+            height: 20px;
+            accent-color: #2563EB;
+        }
+
+        /* Language Selection */
+        .mobile-language {
+            margin-bottom: 20px;
+        }
+
+        .mobile-lang-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .mobile-lang-btn {
+            padding: 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            background: white;
+            text-align: center;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mobile-lang-btn.active {
+            background: #2563EB;
+            color: white;
+            border-color: #2563EB;
+        }
+
+        /* Action Buttons */
+        .mobile-action-btn {
+            width: 100%;
+            padding: 16px;
+            background: #2563EB;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+
+        .mobile-secondary-btn {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            background: white;
+            color: #6B7280;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        /* Results */
+        .mobile-results {
+            background: #F9FAFB;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .mobile-result-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        .mobile-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .mobile-result-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .mobile-result-content {
+            color: #6B7280;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .mobile-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .mobile-status-critical {
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .mobile-status-normal {
+            background: #D1FAE5;
+            color: #059669;
+        }
+
+        /* Chat Interface */
+        .mobile-chat {
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mobile-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #F9FAFB;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .mobile-message {
+            margin-bottom: 16px;
+            max-width: 85%;
+        }
+
+        .mobile-message.user {
+            margin-left: auto;
+        }
+
+        .mobile-message-content {
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .mobile-message.user .mobile-message-content {
+            background: #2563EB;
+            color: white;
+        }
+
+        .mobile-message.ai .mobile-message-content {
+            background: white;
+            border: 1px solid #E5E7EB;
+        }
+
+        .mobile-chat-input {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .mobile-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .mobile-send-btn {
+            width: 40px;
+            height: 40px;
+            background: #2563EB;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Tamil Text */
+        .tamil-text {
+            font-family: 'Noto Sans Tamil', sans-serif;
+        }
+
+        /* Bottom Navigation */
+        .mobile-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 375px;
+            background: white;
+            border-top: 1px solid #E5E7EB;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .mobile-bottom-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .mobile-bottom-item:hover {
+            background: #F3F4F6;
+        }
+
+        .mobile-bottom-icon {
+            font-size: 20px;
+        }
+
+        .mobile-bottom-text {
+            font-size: 10px;
+            color: #6B7280;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 375px) {
+            .mobile-container {
+                max-width: 100%;
+            }
+            
+            .mobile-bottom-nav {
+                width: 100%;
+                left: 0;
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <header class="mobile-header">
+            <div class="mobile-logo">🏥 Medora AI</div>
+            <div class="mobile-menu">
+                <div class="mobile-icon">🌐</div>
+                <div class="mobile-icon">👤</div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="mobile-nav">
+            <ul class="mobile-nav-tabs">
+                <li class="mobile-nav-tab active">📊 Reports</li>
+                <li class="mobile-nav-tab">💬 Chat</li>
+                <li class="mobile-nav-tab">📋 History</li>
+                <li class="mobile-nav-tab">⚙️ Settings</li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="mobile-content">
+            <!-- Upload Section -->
+            <div class="mobile-section">
+                <h2 class="mobile-section-title">📁 Upload Report</h2>
+                
+                <div class="mobile-upload">
+                    <div class="mobile-upload-icon">📎</div>
+                    <div class="mobile-upload-text">Tap to upload files</div>
+                    <div class="mobile-upload-formats">PDF, JPG, PNG, DOCX</div>
+                </div>
+
+                <div class="mobile-options">
+                    <div class="mobile-option">
+                        <input type="checkbox" class="mobile-checkbox" checked>
+                        <span>Blood Test Analysis</span>
+                    </div>
+                    <div class="mobile-option">
+                        <input type="checkbox" class="mobile-checkbox">
+                        <span>X-Ray Interpretation</span>
+                    </div>
+                    <div class="mobile-option">
+                        <input type="checkbox" class="mobile-checkbox">
+                        <span>ECG Analysis</span>
+                    </div>
+                </div>
+
+                <div class="mobile-language">
+                    <h3 style="margin-bottom: 12px; font-size: 14px; font-weight: 600;">🌐 Language:</h3>
+                    <div class="mobile-lang-buttons">
+                        <button class="mobile-lang-btn">🇺🇸 English</button>
+                        <button class="mobile-lang-btn active">🇹🇳 Tamil</button>
+                        <button class="mobile-lang-btn">🇮🇳 Hindi</button>
+                        <button class="mobile-lang-btn">🇹🇪 Telugu</button>
+                    </div>
+                </div>
+
+                <button class="mobile-action-btn">🔍 Analyze Report</button>
+            </div>
+
+            <!-- Results Section -->
+            <div class="mobile-section">
+                <h2 class="mobile-section-title">🤖 AI Results</h2>
+                
+                <div class="mobile-results">
+                    <div class="mobile-result-item">
+                        <div class="mobile-result-title">📊 Report Summary</div>
+                        <div class="mobile-result-content">
+                            <strong>Patient:</strong> John Doe<br>
+                            <strong>Date:</strong> 2025-07-04<br>
+                            <strong>Type:</strong> Blood Test
+                        </div>
+                    </div>
+
+                    <div class="mobile-result-item">
+                        <div class="mobile-result-title">🔴 Critical Findings</div>
+                        <div class="mobile-result-content">
+                            • Hemoglobin: 6.5 g/dL<br>
+                            <span class="mobile-status mobile-status-critical">Critical</span>
+                        </div>
+                    </div>
+
+                    <div class="mobile-result-item">
+                        <div class="mobile-result-title">⚠️ Recommendations</div>
+                        <div class="mobile-result-content tamil-text">
+                            • உடனடி மருத்துவ ஆலோசனை தேவை<br>
+                            • இரத்தம் ஏற்றுதல் தேவையாகலாம்
+                        </div>
+                    </div>
+                </div>
+
+                <button class="mobile-secondary-btn">📥 Download Report</button>
+                <button class="mobile-secondary-btn">📧 Share Results</button>
+            </div>
+
+            <!-- Chat Section (Alternative View) -->
+            <div class="mobile-section" style="display: none;">
+                <h2 class="mobile-section-title">💬 Medical Chat</h2>
+                
+                <div class="mobile-chat">
+                    <div class="mobile-chat-messages">
+                        <div class="mobile-message ai">
+                            <div class="mobile-message-content tamil-text">
+                                வணக்கம்! நான் உங்கள் சுகாதார உதவியாளர். எப்படி உதவ முடியும்?
+                            </div>
+                        </div>
+                        
+                        <div class="mobile-message user">
+                            <div class="mobile-message-content tamil-text">
+                                இரத்த சோகை என்றால் என்ன?
+                            </div>
+                        </div>
+                        
+                        <div class="mobile-message ai">
+                            <div class="mobile-message-content tamil-text">
+                                இரத்த சோகை என்பது இரத்தத்தில் போதுமான அளவு ஆரோக்கியமான சிவப்பு இரத்த அணுக்கள் அல்லது ஹீமோகுளோபின் இல்லாத நிலையாகும்...
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mobile-chat-input">
+                        <input type="text" class="mobile-input" placeholder="Type your question...">
+                        <button class="mobile-send-btn">📤</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="mobile-bottom-nav">
+            <div class="mobile-bottom-item">
+                <div class="mobile-bottom-icon">📊</div>
+                <div class="mobile-bottom-text">Reports</div>
+            </div>
+            <div class="mobile-bottom-item">
+                <div class="mobile-bottom-icon">💬</div>
+                <div class="mobile-bottom-text">Chat</div>
+            </div>
+            <div class="mobile-bottom-item">
+                <div class="mobile-bottom-icon">📋</div>
+                <div class="mobile-bottom-text">History</div>
+            </div>
+            <div class="mobile-bottom-item">
+                <div class="mobile-bottom-icon">⚙️</div>
+                <div class="mobile-bottom-text">Settings</div>
+            </div>
+        </nav>
+    </div>
+</body>
+</html> 

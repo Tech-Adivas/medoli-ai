@@ -67,8 +67,4 @@ class MedicalReportService(
             medicalReportRepository.save(updated)
         }
     }
-
-    suspend fun getMedicalReportsByIds(ids: List<Long>): List<MedicalReport> {
-        return medicalReportRepository.findByIdIn(ids)
-    }
-}   
+} 

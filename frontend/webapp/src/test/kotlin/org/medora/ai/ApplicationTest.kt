@@ -1,4 +1,4 @@
-package org.medora.ai
+package org.medoli.ai
 
 import kotlin.test.*
 

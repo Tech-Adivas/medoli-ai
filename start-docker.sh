@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Medora AI Docker Compose Startup Script
-echo "🚀 Starting Medora AI with Docker Compose..."
+# Medoli AI Docker Compose Startup Script
+echo "🚀 Starting Medoli AI with Docker Compose..."
 
 # Check if Docker is running
 if ! docker info > /dev/null 2>&1; then
@@ -40,7 +40,7 @@ echo "📋 Recent logs:"
 docker-compose -f docker-compose.dev.yml logs --tail=20
 
 echo ""
-echo "✅ Medora AI is starting up!"
+echo "✅ Medoli AI is starting up!"
 echo ""
 echo "🌐 Services will be available at:"
 echo "   • Web Application: http://localhost:3000"

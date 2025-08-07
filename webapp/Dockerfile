@@ -1,20 +1,18 @@
-# Build stage
-FROM node:18-alpine AS build
-
-# Set working directory
+# Use official Node.js image for build
+FROM node:18 AS build
 WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm ci --only=production
-
-# Copy source code
+COPY package.json package-lock.json ./
+RUN npm install
 COPY . .
-
-# Build the application
 RUN npm run build
+
+# Use a lightweight web server to serve the build
+FROM node:18-slim AS serve
+WORKDIR /app
+RUN npm install -g serve
+COPY --from=build /app/build ./build
+EXPOSE 3000
+CMD ["serve", "-s", "build", "-l", "3000"]
 
 # Production stage
 FROM nginx:alpine

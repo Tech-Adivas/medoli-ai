@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medora AI - Premium Chat Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #1F2937;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 20px 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .back-btn {
+            padding: 12px 20px;
+            background: #6B7280;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(107, 114, 128, 0.4);
+        }
+
+        /* Chat Container */
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .chat-header {
+            padding: 24px 30px;
+            border-bottom: 2px solid #E5E7EB;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        .chat-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1F2937;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-title i {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .chat-subtitle {
+            font-size: 14px;
+            color: #6B7280;
+            font-weight: 500;
+        }
+
+        /* Chat Messages */
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            max-width: 85%;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .avatar-ai {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .avatar-user {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .message-content {
+            padding: 20px;
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-ai .message-content {
+            background: white;
+            border: 2px solid #E5E7EB;
+        }
+
+        .message-content:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .tamil-text {
+            font-family: 'Noto Sans Tamil', sans-serif;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #9CA3AF;
+            margin-top: 12px;
+            font-weight: 500;
+        }
+
+        .message.user .message-time {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            padding: 20px 30px;
+            border-top: 2px solid #E5E7EB;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        .quick-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #6B7280;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 12px 20px;
+            border: 2px solid #E5E7EB;
+            border-radius: 25px;
+            background: white;
+            color: #6B7280;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .quick-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: 24px 30px;
+            border-top: 2px solid #E5E7EB;
+            background: white;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 2px solid #E5E7EB;
+            border-radius: 20px;
+            padding: 16px 20px;
+            font-size: 15px;
+            resize: none;
+            min-height: 60px;
+            max-height: 120px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-icon {
+            width: 48px;
+            height: 48px;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 18px;
+            color: #6B7280;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .action-icon:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 8px;
+            padding: 20px;
+            background: white;
+            border: 2px solid #E5E7EB;
+            border-radius: 20px;
+            max-width: 85%;
+            margin-bottom: 24px;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Animations */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 16px;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .chat-input-wrapper {
+                flex-direction: column;
+            }
+            
+            .input-actions {
+                align-self: flex-end;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                Medora AI
+            </div>
+            <div class="header-controls">
+                <button class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </button>
+            </div>
+        </header>
+
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <!-- Chat Header -->
+            <div class="chat-header">
+                <div class="chat-title">
+                    <i class="fas fa-comments"></i>
+                    Medical Assistant Chat
+                </div>
+                <div class="chat-subtitle">AI-powered healthcare support in Tamil</div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div class="chat-messages">
+                <!-- AI Message -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            வணக்கம்! நான் மெடோரா AI, உங்கள் சுகாதார உதவியாளர். எப்படி உதவ முடியும்?
+                        </div>
+                        <div class="message-time">10:30 AM</div>
+                    </div>
+                </div>
+
+                <!-- User Message -->
+                <div class="message user">
+                    <div class="message-avatar avatar-user">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகை என்றால் என்ன?
+                        </div>
+                        <div class="message-time">10:32 AM</div>
+                    </div>
+                </div>
+
+                <!-- AI Response -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகை என்பது இரத்தத்தில் போதுமான அளவு ஆரோக்கியமான சிவப்பு இரத்த அணுக்கள் அல்லது ஹீமோகுளோபின் இல்லாத நிலையாகும்.
+                            <br><br>
+                            <strong>முக்கிய அறிகுறிகள்:</strong><br>
+                            • கடுமையான சோர்வு மற்றும் பலவீனம்<br>
+                            • மூச்சுத் திணறல்<br>
+                            • வெளிறிய தோல்<br>
+                            • தலைச்சுற்றல்
+                            <br><br>
+                            <strong>காரணங்கள்:</strong><br>
+                            • இரும்புச்சத்து குறைபாடு<br>
+                            • வைட்டமின் B12 குறைபாடு<br>
+                            • உள் இரத்தப்போக்கு
+                        </div>
+                        <div class="message-time">10:33 AM</div>
+                    </div>
+                </div>
+
+                <!-- User Message -->
+                <div class="message user">
+                    <div class="message-avatar avatar-user">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகையை எப்படி தடுக்கலாம்?
+                        </div>
+                        <div class="message-time">10:35 AM</div>
+                    </div>
+                </div>
+
+                <!-- AI Response -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            <strong>இரத்த சோகையை தடுக்கும் முறைகள்:</strong>
+                            <br><br>
+                            <strong>1. சமச்சீர் உணவு:</strong><br>
+                            • இரும்புச்சத்து நிறைந்த உணவுகள் (கீரைகள், இறைச்சி)<br>
+                            • வைட்டமின் சி நிறைந்த பழங்கள்<br>
+                            • பருப்பு மற்றும் பயறு வகைகள்
+                            <br><br>
+                            <strong>2. வாழ்க்கை முறை:</strong><br>
+                            • வழக்கமான உடற்பயிற்சி<br>
+                            • போதுமான உறக்கம்<br>
+                            • மது பானங்களைத் தவிர்த்தல்
+                            <br><br>
+                            <strong>3. மருத்துவ ஆலோசனை:</strong><br>
+                            • வழக்கமான சுகாதார பரிசோதனைகள்<br>
+                            • தேவைப்பட்டால் மருந்துகள்
+                        </div>
+                        <div class="message-time">10:36 AM</div>
+                    </div>
+                </div>
+
+                <!-- Typing Indicator -->
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <div class="quick-title">
+                    <i class="fas fa-bolt"></i>
+                    Quick Questions:
+                </div>
+                <div class="quick-buttons">
+                    <button class="quick-btn tamil-text">இரத்த அழுத்தம்</button>
+                    <button class="quick-btn tamil-text">சர்க்கரை நோய்</button>
+                    <button class="quick-btn tamil-text">உடல் எடை</button>
+                    <button class="quick-btn tamil-text">உடற்பயிற்சி</button>
+                </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <textarea 
+                        class="chat-input" 
+                        placeholder="Type your medical question in Tamil... (தமிழில் உங்கள் மருத்துவ கேள்வியை தட்டச்சு செய்யவும்...)"
+                    ></textarea>
+                    <div class="input-actions">
+                        <div class="action-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="action-icon">
+                            <i class="fas fa-paperclip"></i>
+                        </div>
+                        <div class="action-icon send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

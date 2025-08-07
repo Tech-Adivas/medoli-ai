@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medora AI - Chat Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #F8FAFC;
+            color: #1F2937;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2563EB;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .language-selector {
+            padding: 8px 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background: #6B7280;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Chat Container */
+        .chat-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #E5E7EB;
+            background: #F9FAFB;
+        }
+
+        .chat-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1F2937;
+            margin-bottom: 4px;
+        }
+
+        .chat-subtitle {
+            font-size: 14px;
+            color: #6B7280;
+        }
+
+        /* Chat Messages */
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .avatar-ai {
+            background: #2563EB;
+            color: white;
+        }
+
+        .avatar-user {
+            background: #10B981;
+            color: white;
+        }
+
+        .message-content {
+            background: #F3F4F6;
+            padding: 16px;
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: #2563EB;
+            color: white;
+        }
+
+        .message-ai .message-content {
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .tamil-text {
+            font-family: 'Noto Sans Tamil', sans-serif;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #9CA3AF;
+            margin-top: 8px;
+        }
+
+        .message.user .message-time {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: 20px 24px;
+            border-top: 1px solid #E5E7EB;
+            background: #F9FAFB;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 1px solid #D1D5DB;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 15px;
+            resize: none;
+            min-height: 60px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #2563EB;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-icon {
+            width: 44px;
+            height: 44px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 18px;
+        }
+
+        .action-icon:hover {
+            background: #F3F4F6;
+            border-color: #9CA3AF;
+        }
+
+        .send-btn {
+            background: #2563EB;
+            color: white;
+            border: none;
+        }
+
+        .send-btn:hover {
+            background: #1D4ED8;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            padding: 16px 24px;
+            border-top: 1px solid #E5E7EB;
+            background: #F9FAFB;
+        }
+
+        .quick-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #6B7280;
+            margin-bottom: 12px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            border: 1px solid #D1D5DB;
+            border-radius: 20px;
+            background: white;
+            color: #6B7280;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #F3F4F6;
+            border-color: #9CA3AF;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 16px;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .chat-input-wrapper {
+                flex-direction: column;
+            }
+            
+            .input-actions {
+                align-self: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">🏥 Medora AI</div>
+            <div class="header-controls">
+                <select class="language-selector">
+                    <option>🇺🇸 English</option>
+                    <option selected>🇹🇳 Tamil</option>
+                    <option>🇮🇳 Hindi</option>
+                    <option>🇹🇪 Telugu</option>
+                </select>
+                <button class="back-btn">← Back</button>
+            </div>
+        </header>
+
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <!-- Chat Header -->
+            <div class="chat-header">
+                <div class="chat-title">💬 Medical Assistant Chat</div>
+                <div class="chat-subtitle">AI-powered healthcare support in Tamil</div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div class="chat-messages">
+                <!-- AI Message -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">🤖</div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            வணக்கம்! நான் மெடோரா AI, உங்கள் சுகாதார உதவியாளர். எப்படி உதவ முடியும்?
+                        </div>
+                        <div class="message-time">10:30 AM</div>
+                    </div>
+                </div>
+
+                <!-- User Message -->
+                <div class="message user">
+                    <div class="message-avatar avatar-user">👤</div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகை என்றால் என்ன?
+                        </div>
+                        <div class="message-time">10:32 AM</div>
+                    </div>
+                </div>
+
+                <!-- AI Response -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">🤖</div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகை என்பது இரத்தத்தில் போதுமான அளவு ஆரோக்கியமான சிவப்பு இரத்த அணுக்கள் அல்லது ஹீமோகுளோபின் இல்லாத நிலையாகும்.
+                            <br><br>
+                            <strong>முக்கிய அறிகுறிகள்:</strong><br>
+                            • கடுமையான சோர்வு மற்றும் பலவீனம்<br>
+                            • மூச்சுத் திணறல்<br>
+                            • வெளிறிய தோல்<br>
+                            • தலைச்சுற்றல்
+                            <br><br>
+                            <strong>காரணங்கள்:</strong><br>
+                            • இரும்புச்சத்து குறைபாடு<br>
+                            • வைட்டமின் B12 குறைபாடு<br>
+                            • உள் இரத்தப்போக்கு
+                        </div>
+                        <div class="message-time">10:33 AM</div>
+                    </div>
+                </div>
+
+                <!-- User Message -->
+                <div class="message user">
+                    <div class="message-avatar avatar-user">👤</div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            இரத்த சோகையை எப்படி தடுக்கலாம்?
+                        </div>
+                        <div class="message-time">10:35 AM</div>
+                    </div>
+                </div>
+
+                <!-- AI Response -->
+                <div class="message message-ai">
+                    <div class="message-avatar avatar-ai">🤖</div>
+                    <div class="message-content">
+                        <div class="message-text tamil-text">
+                            <strong>இரத்த சோகையை தடுக்கும் முறைகள்:</strong>
+                            <br><br>
+                            <strong>1. சமச்சீர் உணவு:</strong><br>
+                            • இரும்புச்சத்து நிறைந்த உணவுகள் (கீரைகள், இறைச்சி)<br>
+                            • வைட்டமின் சி நிறைந்த பழங்கள்<br>
+                            • பருப்பு மற்றும் பயறு வகைகள்
+                            <br><br>
+                            <strong>2. வாழ்க்கை முறை:</strong><br>
+                            • வழக்கமான உடற்பயிற்சி<br>
+                            • போதுமான உறக்கம்<br>
+                            • மது பானங்களைத் தவிர்த்தல்
+                            <br><br>
+                            <strong>3. மருத்துவ ஆலோசனை:</strong><br>
+                            • வழக்கமான சுகாதார பரிசோதனைகள்<br>
+                            • தேவைப்பட்டால் மருந்துகள்
+                        </div>
+                        <div class="message-time">10:36 AM</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <div class="quick-title">Quick Questions:</div>
+                <div class="quick-buttons">
+                    <button class="quick-btn tamil-text">இரத்த அழுத்தம்</button>
+                    <button class="quick-btn tamil-text">சர்க்கரை நோய்</button>
+                    <button class="quick-btn tamil-text">உடல் எடை</button>
+                    <button class="quick-btn tamil-text">உடற்பயிற்சி</button>
+                </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <textarea 
+                        class="chat-input" 
+                        placeholder="Type your medical question in Tamil... (தமிழில் உங்கள் மருத்துவ கேள்வியை தட்டச்சு செய்யவும்...)"
+                    ></textarea>
+                    <div class="input-actions">
+                        <div class="action-icon">🌐</div>
+                        <div class="action-icon">📎</div>
+                        <div class="action-icon send-btn">📤</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

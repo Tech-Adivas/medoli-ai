@@ -85,7 +85,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.medora.frontend.shared"
+    namespace = "com.medoli.frontend.shared"
     compileSdk = libs.versions.androidCompileSdk.get().toInt()
     defaultConfig {
         minSdk = libs.versions.androidMinSdk.get().toInt()

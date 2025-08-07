@@ -1,7 +1,7 @@
 {
-  "name": "medora-webapp",
+  "name": "medoli-webapp",
   "version": "1.0.0",
-  "description": "Medora AI Healthcare Assistant - Web Application",
+  "description": "Medoli AI Healthcare Assistant - Web Application",
   "private": true,
   "dependencies": {
     "@chakra-ui/react": "^2.8.0",
@@ -11,12 +11,14 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@types/react-router-dom": "^5.3.3",
+    "@types/recharts": "^1.8.29",
     "framer-motion": "^10.16.0",
-    "react": "^18.2.0",
+    "react": "^18.3.1",
     "react-dom": "^18.2.0",
     "react-icons": "^4.11.0",
-    "react-router-dom": "^7.6.3",
+    "react-router-dom": "^6.20.0",
     "react-scripts": "5.0.1",
+    "recharts": "^3.1.0",
     "typescript": "^4.9.5",
     "web-vitals": "^3.4.0"
   },

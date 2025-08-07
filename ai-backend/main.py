@@ -1,427 +1,692 @@
 """
-Medora AI - AI-First Healthcare Assistant
-Real-time AI conversation with HIPAA/DPDP/GDPR compliance
+Medora AI - Lightweight Backend with PS4, PS5, PS6 Support
+Real-time AI conversation with WebSocket support
 """
 
 import asyncio
+import json
+import time
+from typing import Dict, List, Any, Optional
+from datetime import datetime
 import logging
-from contextlib import asynccontextmanager
-from typing import Dict, Any, Optional
+from dataclasses import dataclass, field
+from enum import Enum
 
-try:
-    from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends
-    from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.middleware.trustedhost import TrustedHostMiddleware
-    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-    from fastapi.responses import StreamingResponse
-    import uvicorn
-    from pydantic import BaseModel
-except ImportError as e:
-    print(f"Missing required dependency: {e}")
-    print("Please install required packages: pip install fastapi uvicorn pydantic")
-    raise
-import structlog
+from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer
+from pydantic import BaseModel
 
-from app.core.config import settings
-from app.core.security import verify_token
-from app.core.compliance import ComplianceMiddleware
-from app.services.ai_conversation import AIConversationService
-from app.services.medical_ai import MedicalAIService
-from app.services.voice_ai import VoiceAIService
-from app.services.compliance_audit import ComplianceAuditService
-from app.models.conversation import ConversationMessage, AIResponse
-from app.models.medical import MedicalQuery, MedicalAnalysis
-from app.models.user import User, UserCreate, UserLogin
-from app.database import init_db, get_db
-from app.websocket_manager import WebSocketManager
+# Import enhanced RAG routes
+from api.enhanced_rag_routes import router as enhanced_rag_router
 
-# Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.stdlib.filter_by_level,
-        structlog.stdlib.add_logger_name,
-        structlog.stdlib.add_log_level,
-        structlog.stdlib.PositionalArgumentsFormatter(),
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.StackInfoRenderer(),
-        structlog.processors.format_exc_info,
-        structlog.processors.UnicodeDecoder(),
-        structlog.processors.JSONRenderer()
-    ],
-    context_class=dict,
-    logger_factory=structlog.stdlib.LoggerFactory(),
-    wrapper_class=structlog.stdlib.BoundLogger,
-    cache_logger_on_first_use=True,
-)
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-logger = structlog.get_logger()
+# Security scheme
+security = HTTPBearer()
 
-# Global services
-ai_conversation_service = AIConversationService()
-medical_ai_service = MedicalAIService()
-voice_ai_service = VoiceAIService()
-compliance_audit_service = ComplianceAuditService()
-websocket_manager = WebSocketManager()
+# Mock user for testing
+MOCK_USER = {
+    "id": "test_user_123",
+    "email": "test@medoli.ai",
+    "role": "user",
+    "permissions": ["read", "write"]
+}
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Application lifespan manager"""
-    # Startup
-    logger.info("Starting Medora AI Healthcare Assistant")
-    await init_db()
-    await ai_conversation_service.initialize()
-    await medical_ai_service.initialize()
-    await voice_ai_service.initialize()
-    logger.info("Medora AI Healthcare Assistant started successfully")
-    
-    yield
-    
-    # Shutdown
-    logger.info("Shutting down Medora AI Healthcare Assistant")
-    await websocket_manager.disconnect_all()
+def verify_token(token: str):
+    """Verify JWT token"""
+    try:
+        # For testing, accept any token that starts with "test_token_"
+        if token.startswith("test_token_"):
+            return {
+                "sub": "test@medoli.ai",
+                "user_id": "test_user_123",
+                "role": "user",
+                "exp": datetime.now().timestamp() + 86400,
+                "iat": datetime.now().timestamp()
+            }
+        return None
+    except Exception:
+        return None
+
+async def get_current_user(credentials = Depends(security)):
+    """Get current authenticated user"""
+    token = credentials.credentials
+    payload = verify_token(token)
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return MOCK_USER
+
+# Request/Response models
+class SearchRequest(BaseModel):
+    query: str
+    category: str = "all"
+    max_results: int = 20
+
+class SearchResult(BaseModel):
+    id: str
+    title: str
+    content: str
+    source: str
+    category: str
+    relevance_score: float
+    metadata: Dict[str, Any] = {}
+
+class SearchResponse(BaseModel):
+    status: str
+    results: List[SearchResult]
+    total_count: int
+    query: str
+    timestamp: str
+
+class KnowledgeSource(BaseModel):
+    id: str
+    name: str
+    description: str
+    category: str
+    status: str
+    last_updated: str
+
+class SourcesResponse(BaseModel):
+    status: str
+    sources: List[KnowledgeSource]
+    total_count: int
+    timestamp: str
+
+class DocumentProcessRequest(BaseModel):
+    content: str
+    document_type: str = "text"
+    target_language: Optional[str] = None
+    extract_keywords: bool = True
+    generate_summary: bool = True
+    analyze_sentiment: bool = True
+
+class AudioProcessRequest(BaseModel):
+    audio_data: str  # Base64 encoded audio
+    audio_format: str = "wav"
+    analyze_speakers: bool = True
+    transcribe: bool = True
+    analyze_sentiment: bool = True
+
+# PS4 RAG Service
+class PS4RAGService:
+    def __init__(self):
+        self.service_name = "PS4 Advanced RAG System"
+        self.status = "active"
+        self.search_history = []
+        self.knowledge_sources = self._initialize_knowledge_sources()
+        self.knowledge_base = self._initialize_knowledge_base()
+
+    def _initialize_knowledge_sources(self) -> List[Dict[str, Any]]:
+        """Initialize knowledge sources"""
+        return [
+            {
+                "id": "source_1",
+                "name": "Technical Documentation",
+                "description": "Comprehensive technical documentation and guides",
+                "category": "technical_docs",
+                "status": "active",
+                "last_updated": datetime.now().isoformat()
+            },
+            {
+                "id": "source_2", 
+                "name": "Research Papers Database",
+                "description": "Academic and research papers across various domains",
+                "category": "research_papers",
+                "status": "active",
+                "last_updated": datetime.now().isoformat()
+            },
+            {
+                "id": "source_3",
+                "name": "User Guides & Manuals",
+                "description": "User-friendly guides and instruction manuals",
+                "category": "user_guides", 
+                "status": "active",
+                "last_updated": datetime.now().isoformat()
+            },
+            {
+                "id": "source_4",
+                "name": "API Documentation",
+                "description": "Comprehensive API references and examples",
+                "category": "api_docs",
+                "status": "active", 
+                "last_updated": datetime.now().isoformat()
+            },
+            {
+                "id": "source_5",
+                "name": "Tutorials & Examples",
+                "description": "Step-by-step tutorials and code examples",
+                "category": "tutorials",
+                "status": "active",
+                "last_updated": datetime.now().isoformat()
+            }
+        ]
+
+    def _initialize_knowledge_base(self) -> List[Dict[str, Any]]:
+        """Initialize sample knowledge base"""
+        return [
+            {
+                "id": "kb_1",
+                "title": "Machine Learning Fundamentals",
+                "content": "Machine learning is a subset of artificial intelligence that enables systems to learn and improve from experience without being explicitly programmed. Key concepts include supervised learning, unsupervised learning, and reinforcement learning.",
+                "source": "Technical Documentation",
+                "category": "technical_docs",
+                "relevance_score": 0.95,
+                "metadata": {"tags": ["AI", "ML", "fundamentals"], "author": "Tech Team"}
+            },
+            {
+                "id": "kb_2", 
+                "title": "API Design Best Practices",
+                "content": "RESTful API design principles include using proper HTTP methods, status codes, and resource naming conventions. APIs should be stateless, cacheable, and follow a layered system architecture.",
+                "source": "API Documentation",
+                "category": "api_docs",
+                "relevance_score": 0.92,
+                "metadata": {"tags": ["API", "REST", "design"], "author": "API Team"}
+            },
+            {
+                "id": "kb_3",
+                "title": "Data Science Workflow",
+                "content": "The data science workflow typically involves data collection, cleaning, exploration, modeling, evaluation, and deployment. Each step requires careful consideration and validation.",
+                "source": "Research Papers Database", 
+                "category": "research_papers",
+                "relevance_score": 0.88,
+                "metadata": {"tags": ["data science", "workflow"], "author": "Research Team"}
+            },
+            {
+                "id": "kb_4",
+                "title": "Web Development Tutorial",
+                "content": "Modern web development involves frontend frameworks like React, backend technologies like Node.js, and database systems. Understanding HTML, CSS, and JavaScript is fundamental.",
+                "source": "Tutorials & Examples",
+                "category": "tutorials", 
+                "relevance_score": 0.85,
+                "metadata": {"tags": ["web", "development", "tutorial"], "author": "Dev Team"}
+            },
+            {
+                "id": "kb_5",
+                "title": "Database Optimization",
+                "content": "Database optimization techniques include proper indexing, query optimization, normalization, and caching strategies. Performance monitoring and regular maintenance are essential.",
+                "source": "Technical Documentation",
+                "category": "technical_docs",
+                "relevance_score": 0.90,
+                "metadata": {"tags": ["database", "optimization"], "author": "DB Team"}
+            },
+            {
+                "id": "kb_6",
+                "title": "Project Management Fundamentals",
+                "content": "Project management is the practice of initiating, planning, executing, controlling, and closing the work of a team to achieve specific goals and meet specific success criteria. It involves managing scope, time, cost, quality, and resources effectively.",
+                "source": "User Guides & Manuals",
+                "category": "user_guides",
+                "relevance_score": 0.93,
+                "metadata": {"tags": ["project management", "leadership", "planning"], "author": "PM Team"}
+            },
+            {
+                "id": "kb_7",
+                "title": "Agile Development Methodology",
+                "content": "Agile is an iterative approach to project management and software development that helps teams deliver value to their customers faster and with fewer headaches. Instead of betting everything on a big launch, agile teams deliver work in small, consumable increments.",
+                "source": "Technical Documentation",
+                "category": "technical_docs",
+                "relevance_score": 0.91,
+                "metadata": {"tags": ["agile", "scrum", "development"], "author": "Agile Team"}
+            },
+            {
+                "id": "kb_8",
+                "title": "Cloud Computing Basics",
+                "content": "Cloud computing is the on-demand availability of computer system resources, especially data storage and computing power, without direct active management by the user. Major cloud providers include AWS, Azure, and Google Cloud Platform.",
+                "source": "Technical Documentation",
+                "category": "technical_docs",
+                "relevance_score": 0.89,
+                "metadata": {"tags": ["cloud", "AWS", "Azure", "GCP"], "author": "Cloud Team"}
+            },
+            {
+                "id": "kb_9",
+                "title": "Cybersecurity Best Practices",
+                "content": "Cybersecurity involves protecting systems, networks, and programs from digital attacks. Key practices include using strong passwords, enabling two-factor authentication, keeping software updated, and being aware of phishing attempts.",
+                "source": "Technical Documentation",
+                "category": "technical_docs",
+                "relevance_score": 0.87,
+                "metadata": {"tags": ["security", "cybersecurity", "privacy"], "author": "Security Team"}
+            },
+            {
+                "id": "kb_10",
+                "title": "DevOps Implementation Guide",
+                "content": "DevOps is a set of practices that combines software development and IT operations. It aims to shorten the systems development life cycle and provide continuous delivery with high software quality. Key practices include CI/CD, infrastructure as code, and monitoring.",
+                "source": "Tutorials & Examples",
+                "category": "tutorials",
+                "relevance_score": 0.86,
+                "metadata": {"tags": ["devops", "CI/CD", "automation"], "author": "DevOps Team"}
+            }
+        ]
+
+    async def search_knowledge_base(
+        self,
+        query: str,
+        category: str = "all",
+        max_results: int = 20
+    ) -> List[Dict[str, Any]]:
+        """Search the knowledge base"""
+        logger.info(f"Searching knowledge base for: '{query}' in category: '{category}'")
+        
+        # Add to search history
+        self.search_history.append({
+            "query": query,
+            "category": category,
+            "timestamp": datetime.now().isoformat()
+        })
+        
+        # Simulate search delay
+        await asyncio.sleep(0.1)
+        
+        # Filter by category if specified
+        if category.lower() != "all":
+            filtered_kb = [item for item in self.knowledge_base if item["category"] == category]
+        else:
+            filtered_kb = self.knowledge_base
+        
+        # Simple keyword-based search
+        query_lower = query.lower()
+        results = []
+        
+        for item in filtered_kb:
+            score = 0
+            # Check title
+            if query_lower in item["title"].lower():
+                score += 0.8
+            # Check content
+            if query_lower in item["content"].lower():
+                score += 0.6
+            # Check tags
+            for tag in item["metadata"].get("tags", []):
+                if query_lower in tag.lower():
+                    score += 0.4
+            
+            if score > 0:
+                result = item.copy()
+                result["relevance_score"] = min(score, 1.0)
+                results.append(result)
+        
+        # Sort by relevance score
+        results.sort(key=lambda x: x["relevance_score"], reverse=True)
+        
+        # Limit results
+        results = results[:max_results]
+        
+        logger.info(f"Found {len(results)} results for query: '{query}'")
+        return results
+
+    async def get_knowledge_sources(self) -> List[Dict[str, Any]]:
+        """Get available knowledge sources"""
+        return self.knowledge_sources
+
+# PS5 Document Processor
+class PS5DocumentProcessor:
+    def __init__(self):
+        self.service_name = "PS5 Multilingual Document Processor"
+        self.status = "active"
+        self.processing_history = []
+        self.supported_languages = self._initialize_supported_languages()
+
+    def _initialize_supported_languages(self) -> List[Dict[str, Any]]:
+        """Initialize supported languages"""
+        return [
+            {"code": "en", "name": "English", "confidence": 0.95},
+            {"code": "es", "name": "Spanish", "confidence": 0.90},
+            {"code": "fr", "name": "French", "confidence": 0.88},
+            {"code": "de", "name": "German", "confidence": 0.85},
+            {"code": "it", "name": "Italian", "confidence": 0.82},
+            {"code": "pt", "name": "Portuguese", "confidence": 0.80},
+            {"code": "ru", "name": "Russian", "confidence": 0.78},
+            {"code": "zh", "name": "Chinese", "confidence": 0.75},
+            {"code": "ja", "name": "Japanese", "confidence": 0.73},
+            {"code": "ko", "name": "Korean", "confidence": 0.70}
+        ]
+
+    async def get_supported_languages(self) -> List[Dict[str, Any]]:
+        """Get list of supported languages"""
+        return self.supported_languages
+
+    async def process_document(self, content: str, **kwargs) -> Dict[str, Any]:
+        """Process a document"""
+        logger.info(f"Processing document")
+        
+        start_time = time.time()
+        
+        # Simulate processing delay
+        await asyncio.sleep(0.2)
+        
+        # Detect language (simplified)
+        detected_language = "en"  # Default to English
+        
+        # Extract keywords
+        keywords = self._extract_keywords(content)
+        
+        # Generate summary
+        summary = self._generate_summary(content)
+        
+        # Analyze sentiment
+        sentiment = self._analyze_sentiment(content)
+        
+        processing_time = time.time() - start_time
+        
+        return {
+            "status": "completed",
+            "result": {
+                "id": f"doc_{len(self.processing_history) + 1}",
+                "original_text": content,
+                "processed_text": content,
+                "language": detected_language,
+                "confidence": 0.85,
+                "summary": summary,
+                "keywords": keywords,
+                "sentiment": sentiment,
+                "processing_time": processing_time,
+                "metadata": {
+                    "word_count": len(content.split()),
+                    "character_count": len(content)
+                }
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+
+    def _extract_keywords(self, text: str) -> List[str]:
+        """Extract keywords from text"""
+        words = text.lower().split()
+        word_freq = {}
+        stop_words = {"the", "and", "or", "but", "in", "on", "at", "to", "for", "of", "with", "by"}
+        
+        for word in words:
+            if word not in stop_words and len(word) > 3:
+                word_freq[word] = word_freq.get(word, 0) + 1
+        
+        sorted_words = sorted(word_freq.items(), key=lambda x: x[1], reverse=True)
+        return [word for word, freq in sorted_words[:5]]
+
+    def _generate_summary(self, text: str) -> str:
+        """Generate a summary of the text"""
+        sentences = text.split('.')
+        if len(sentences) <= 2:
+            return text
+        summary_sentences = [sentences[0], sentences[-1]]
+        return '. '.join(summary_sentences) + '.'
+
+    def _analyze_sentiment(self, text: str) -> str:
+        """Analyze sentiment of the text"""
+        text_lower = text.lower()
+        positive_words = {"good", "great", "excellent", "amazing", "wonderful"}
+        negative_words = {"bad", "terrible", "awful", "horrible", "worst"}
+        
+        positive_count = sum(1 for word in positive_words if word in text_lower)
+        negative_count = sum(1 for word in negative_words if word in text_lower)
+        
+        if positive_count > negative_count:
+            return "positive"
+        elif negative_count > positive_count:
+            return "negative"
+        else:
+            return "neutral"
+
+# PS6 Audio Processor
+class PS6AudioProcessor:
+    def __init__(self):
+        self.service_name = "PS6 Speaker Identification System"
+        self.status = "active"
+        self.processing_history = []
+        self.supported_formats = self._initialize_supported_formats()
+
+    def _initialize_supported_formats(self) -> List[Dict[str, Any]]:
+        """Initialize supported audio formats"""
+        return [
+            {"format": "wav", "description": "Waveform Audio File Format", "supported": True},
+            {"format": "mp3", "description": "MPEG Audio Layer III", "supported": True},
+            {"format": "m4a", "description": "MPEG-4 Audio", "supported": True},
+            {"format": "flac", "description": "Free Lossless Audio Codec", "supported": True},
+            {"format": "ogg", "description": "Ogg Vorbis", "supported": True}
+        ]
+
+    async def get_supported_formats(self) -> List[Dict[str, Any]]:
+        """Get list of supported audio formats"""
+        return self.supported_formats
+
+    async def process_audio(self, audio_data: str, **kwargs) -> Dict[str, Any]:
+        """Process audio file"""
+        logger.info(f"Processing audio file")
+        
+        start_time = time.time()
+        
+        # Simulate processing delay
+        await asyncio.sleep(0.3)
+        
+        processing_time = time.time() - start_time
+        
+        return {
+            "status": "completed",
+            "result": {
+                "id": f"audio_{len(self.processing_history) + 1}",
+                "transcription": "This is a sample transcription of the audio content.",
+                "speakers": [
+                    {"id": "speaker_1", "name": "Speaker 1", "duration": 30.5, "confidence": 0.92},
+                    {"id": "speaker_2", "name": "Speaker 2", "duration": 25.2, "confidence": 0.88}
+                ],
+                "sentiment": "neutral",
+                "processing_time": processing_time,
+                "metadata": {
+                    "audio_format": "wav",
+                    "duration": 55.7,
+                    "sample_rate": 44100
+                }
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+
+# Create service instances
+ps4_rag_service = PS4RAGService()
+ps5_document_processor = PS5DocumentProcessor()
+ps6_audio_processor = PS6AudioProcessor()
 
 # Create FastAPI app
 app = FastAPI(
-    title="Medora AI Healthcare Assistant",
-    description="AI-First Healthcare Assistant with Real-time Conversations",
-    version="1.0.0",
-    lifespan=lifespan
+    title="Medora AI - Enhanced RAG System",
+    description="Advanced RAG system with multi-provider AI integration",
+    version="2.0.0"
 )
 
-# Security middleware
-app.add_middleware(
-    TrustedHostMiddleware,
-    allowed_hosts=settings.ALLOWED_HOSTS
-)
-
-# CORS middleware
+# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Compliance middleware
-app.add_middleware(ComplianceMiddleware)
+# Include enhanced RAG routes
+app.include_router(enhanced_rag_router)
 
-# Security
-security = HTTPBearer()
+# WebSocket connection manager
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
 
-# Pydantic models
-class HealthCheck(BaseModel):
-    status: str
-    version: str
-    ai_models_loaded: bool
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
 
-class ConversationRequest(BaseModel):
-    message: str
-    language: str = "en"
-    context: Dict[str, Any] = {}
-    user_id: Optional[str] = None
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
 
-class VoiceRequest(BaseModel):
-    audio_data: str  # Base64 encoded audio
-    language: str = "en"
-    user_id: Optional[str] = None
+    async def send_personal_message(self, message: str, websocket: WebSocket):
+        await websocket.send_text(message)
 
-class MedicalImageRequest(BaseModel):
-    image_data: str  # Base64 encoded image
-    image_type: str  # X-RAY, ECG, ULTRASOUND, etc.
-    user_id: Optional[str] = None
+    async def broadcast(self, message: str):
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(message)
+            except:
+                pass
 
-@app.get("/health", response_model=HealthCheck)
+manager = ConnectionManager()
+
+# Health check endpoint
+@app.get("/health")
 async def health_check():
-    """Health check endpoint"""
-    return HealthCheck(
-        status="healthy",
-        version="1.0.0",
-        ai_models_loaded=ai_conversation_service.is_initialized()
-    )
+        return {
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat(),
+        "services": {
+            "ps4": ps4_rag_service.status,
+            "ps5": ps5_document_processor.status,
+            "ps6": ps6_audio_processor.status
+        }
+    }
 
-@app.post("/auth/register")
-async def register_user(user: UserCreate):
-    """Register new user with compliance checks"""
-    try:
-        # Compliance audit
-        await compliance_audit_service.audit_user_registration(user)
-        
-        # Create user with encrypted data
-        created_user = await ai_conversation_service.create_user(user)
-        
-        logger.info("User registered successfully", user_id=created_user.id)
-        return {"message": "User registered successfully", "user_id": created_user.id}
-    except Exception as e:
-        logger.error("User registration failed", error=str(e))
-        raise HTTPException(status_code=400, detail=str(e))
-
-@app.post("/auth/login")
-async def login_user(user: UserLogin):
-    """Authenticate user"""
-    try:
-        token = await ai_conversation_service.authenticate_user(user)
-        logger.info("User logged in successfully", user_id=user.email)
-        return {"access_token": token, "token_type": "bearer"}
-    except Exception as e:
-        logger.error("User login failed", error=str(e))
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-@app.websocket("/ws/conversation/{user_id}")
-async def websocket_conversation(websocket: WebSocket, user_id: str):
-    """Real-time AI conversation WebSocket endpoint"""
-    await websocket_manager.connect(websocket, user_id)
-    
+# WebSocket endpoint
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
     try:
         while True:
-            # Receive message from client
-            data = await websocket.receive_json()
-            message = ConversationMessage(**data)
-            
-            # Compliance audit
-            await compliance_audit_service.audit_conversation(user_id, message)
-            
-            # Process with AI
-            ai_response = await ai_conversation_service.process_message(
-                user_id=user_id,
-                message=message.message,
-                language=message.language,
-                context=message.context
-            )
-            
-            # Send AI response
-            await websocket.send_json(ai_response.dict())
-            
-            # Log conversation for compliance
-            await compliance_audit_service.log_conversation(user_id, message, ai_response)
-            
+            data = await websocket.receive_text()
+            # Echo back the message
+            await manager.send_personal_message(f"Message received: {data}", websocket)
     except WebSocketDisconnect:
-        await websocket_manager.disconnect(user_id)
-        logger.info("WebSocket disconnected", user_id=user_id)
+        manager.disconnect(websocket)
 
-@app.post("/conversation/chat")
-async def chat_conversation(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """HTTP endpoint for AI conversation"""
+# PS4 endpoints
+@app.post("/api/ps4-ps5-ps6/ps4/search")
+async def ps4_search_knowledge_base(
+    query_data: Dict[str, Any],
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Search PS4 knowledge base"""
     try:
-        # Verify token and get user
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
+        query = query_data.get("query", "")
+        category = query_data.get("category", "all")
+        max_results = query_data.get("max_results", 20)
         
-        # Compliance audit
-        await compliance_audit_service.audit_conversation(user_id, request)
-        
-        # Process with AI
-        response = await ai_conversation_service.process_message(
-            user_id=user_id or "anonymous",
-            message=request.message,
-            language=request.language,
-            context=request.context
-        )
-        
-        # Log for compliance
-        await compliance_audit_service.log_conversation(user_id, request, response)
-        
-        return response
-        
-    except Exception as e:
-        logger.error("Conversation failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/conversation/stream")
-async def stream_conversation(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Streaming AI conversation endpoint"""
-    try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
-        
-        async def generate_response():
-            async for chunk in ai_conversation_service.stream_response(
-                user_id=user_id or "anonymous",
-                message=request.message,
-                language=request.language,
-                context=request.context
-            ):
-                yield f"data: {chunk}\n\n"
-        
-        return StreamingResponse(
-            generate_response(),
-            media_type="text/plain",
-            headers={"Cache-Control": "no-cache", "Connection": "keep-alive"}
-        )
-        
-    except Exception as e:
-        logger.error("Streaming conversation failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/voice/speech-to-text")
-async def speech_to_text(request: VoiceRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Convert speech to text"""
-    try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
-        
-        text = await voice_ai_service.speech_to_text(
-            audio_data=request.audio_data,
-            language=request.language
-        )
-        
-        # Process with AI conversation
-        ai_response = await ai_conversation_service.process_message(
-            user_id=user_id or "anonymous",
-            message=text,
-            language=request.language
-        )
+        results = await ps4_rag_service.search_knowledge_base(query, category, max_results)
         
         return {
-            "transcribed_text": text,
-            "ai_response": ai_response
+            "status": "success",
+            "results": results,
+            "total_count": len(results),
+            "query": query,
+            "timestamp": datetime.now().isoformat()
         }
-        
     except Exception as e:
-        logger.error("Speech to text failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"PS4 search error: {e}")
+        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
 
-@app.post("/voice/text-to-speech")
-async def text_to_speech(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Convert text to speech"""
+@app.get("/api/ps4-ps5-ps6/ps4/sources")
+async def ps4_get_knowledge_sources(
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Get PS4 knowledge sources"""
     try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
-        
-        # Get AI response
-        ai_response = await ai_conversation_service.process_message(
-            user_id=user_id or "anonymous",
-            message=request.message,
-            language=request.language
-        )
-        
-        # Convert to speech
-        audio_data = await voice_ai_service.text_to_speech(
-            text=ai_response.response,
-            language=request.language
-        )
+        sources = await ps4_rag_service.get_knowledge_sources()
         
         return {
-            "audio_data": audio_data,
-            "ai_response": ai_response
+            "status": "success",
+            "sources": sources,
+            "total_count": len(sources),
+            "timestamp": datetime.now().isoformat()
         }
-        
     except Exception as e:
-        logger.error("Text to speech failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"PS4 sources error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get sources: {str(e)}")
 
-@app.post("/medical/analyze-image")
-async def analyze_medical_image(request: MedicalImageRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Analyze medical images using AI"""
+# PS5 endpoints
+@app.post("/api/ps4-ps5-ps6/ps5/process-document")
+async def ps5_process_document(
+    document_data: Dict[str, Any],
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Process PS5 document"""
     try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
+        content = document_data.get("content", "")
+        document_type = document_data.get("document_type", "text")
+        target_language = document_data.get("target_language")
         
-        # Compliance audit for medical data
-        await compliance_audit_service.audit_medical_data_access(user_id, "image_analysis")
-        
-        # Analyze medical image
-        analysis = await medical_ai_service.analyze_medical_image(
-            image_data=request.image_data,
-            image_type=request.image_type,
-            user_id=user_id or "anonymous"
+        result = await ps5_document_processor.process_document(
+            content=content,
+            document_type=document_type,
+            target_language=target_language
         )
         
-        # Log medical analysis for compliance
-        await compliance_audit_service.log_medical_analysis(user_id, analysis)
-        
-        return analysis
-        
+        return result
     except Exception as e:
-        logger.error("Medical image analysis failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"PS5 document processing error: {e}")
+        raise HTTPException(status_code=500, detail=f"Document processing failed: {str(e)}")
 
-@app.post("/medical/symptom-analysis")
-async def analyze_symptoms(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Analyze symptoms using AI"""
+@app.get("/api/ps4-ps5-ps6/ps5/languages")
+async def ps5_get_supported_languages(
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Get PS5 supported languages"""
     try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
+        languages = await ps5_document_processor.get_supported_languages()
         
-        # Analyze symptoms
-        analysis = await medical_ai_service.analyze_symptoms(
-            symptoms=request.message,
-            language=request.language,
-            user_id=user_id or "anonymous"
+        return {
+            "status": "success",
+            "languages": languages,
+            "total_count": len(languages),
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        logger.error(f"PS5 languages error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get languages: {str(e)}")
+
+# PS6 endpoints
+@app.post("/api/ps4-ps5-ps6/ps6/process-audio")
+async def ps6_process_audio(
+    audio_data: Dict[str, Any],
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Process PS6 audio"""
+    try:
+        audio_content = audio_data.get("audio_data", "")
+        audio_format = audio_data.get("audio_format", "wav")
+        
+        result = await ps6_audio_processor.process_audio(
+            audio_data=audio_content,
+            audio_format=audio_format
         )
         
-        # Log for compliance
-        await compliance_audit_service.log_medical_analysis(user_id, analysis)
-        
-        return analysis
-        
+        return result
     except Exception as e:
-        logger.error("Symptom analysis failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"PS6 audio processing error: {e}")
+        raise HTTPException(status_code=500, detail=f"Audio processing failed: {str(e)}")
 
-@app.post("/medical/nutrition-suggestions")
-async def get_nutrition_suggestions(request: ConversationRequest, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Get AI-powered nutrition suggestions"""
+@app.get("/api/ps4-ps5-ps6/ps6/formats")
+async def ps6_get_supported_formats(
+    current_user = Depends(get_current_user)
+) -> Dict[str, Any]:
+    """Get PS6 supported audio formats"""
     try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
+        formats = await ps6_audio_processor.get_supported_formats()
         
-        suggestions = await medical_ai_service.get_nutrition_suggestions(
-            user_profile=request.context,
-            language=request.language,
-            user_id=user_id or "anonymous"
-        )
-        
-        return suggestions
-        
+        return {
+            "status": "success",
+            "formats": formats,
+            "total_count": len(formats),
+            "timestamp": datetime.now().isoformat()
+        }
     except Exception as e:
-        logger.error("Nutrition suggestions failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/compliance/audit-logs")
-async def get_audit_logs(token: HTTPAuthorizationCredentials = Depends(security)):
-    """Get compliance audit logs (admin only)"""
-    try:
-        payload = verify_token(token.credentials) if token else None
-        user_id = payload.get("sub", "anonymous") if payload else "anonymous"
-        
-        # Check if user is admin
-        if not await ai_conversation_service.is_admin(user_id):
-            raise HTTPException(status_code=403, detail="Admin access required")
-        
-        logs = await compliance_audit_service.get_audit_logs(user_id)
-        return logs
-        
-    except Exception as e:
-        logger.error("Audit logs retrieval failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.delete("/user/data/{user_id}")
-async def delete_user_data(user_id: str, token: HTTPAuthorizationCredentials = Depends(security)):
-    """Delete user data for GDPR compliance"""
-    try:
-        payload = verify_token(token.credentials) if token else None
-        requesting_user = payload.get("sub") if payload else None
-        
-        # Check if user is requesting their own data or is admin
-        if requesting_user and requesting_user != user_id and not await ai_conversation_service.is_admin(requesting_user):
-            raise HTTPException(status_code=403, detail="Unauthorized")
-        
-        # Anonymize and delete user data
-        await compliance_audit_service.delete_user_data(user_id)
-        await ai_conversation_service.delete_user_data(user_id)
-        
-        return {"message": "User data deleted successfully"}
-        
-    except Exception as e:
-        logger.error("User data deletion failed", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"PS6 formats error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get formats: {str(e)}")
 
 if __name__ == "__main__":
+    import uvicorn
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
         port=8000,
         reload=True,
         log_level="info"
-    )                    
+    ) 

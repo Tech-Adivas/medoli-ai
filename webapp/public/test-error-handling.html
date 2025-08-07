@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medora AI - Error Handling Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        .error { border-color: #f44336; background-color: #ffebee; }
+        .info { border-color: #2196f3; background-color: #e3f2fd; }
+        button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Medora AI - Error Handling Test</h1>
+        <p>This page tests the error handling mechanisms in the Medora AI application.</p>
+        
+        <div class="test-section info">
+            <h3>Test Results</h3>
+            <div id="testResults"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Error Log</h3>
+            <div id="errorLog" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Test Controls</h3>
+            <button onclick="testGlobalErrorHandler()">Test Global Error Handler</button>
+            <button onclick="testPromiseRejection()">Test Promise Rejection</button>
+            <button onclick="testReactErrorBoundary()">Test React Error Boundary</button>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+    </div>
+
+    <script>
+        const testResults = document.getElementById('testResults');
+        const errorLog = document.getElementById('errorLog');
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.innerHTML = `<span style="color: #666;">[${timestamp}]</span> ${message}`;
+            errorLog.appendChild(logEntry);
+            errorLog.scrollTop = errorLog.scrollHeight;
+        }
+        
+        function addTestResult(test, status, message) {
+            const result = document.createElement('div');
+            result.className = `test-result ${status}`;
+            result.innerHTML = `<strong>${test}:</strong> ${status.toUpperCase()} - ${message}`;
+            testResults.appendChild(result);
+        }
+        
+        // Test global error handler
+        function testGlobalErrorHandler() {
+            try {
+                log('Testing global error handler...');
+                
+                // Simulate an error
+                const originalErrorHandler = window.onerror;
+                let errorCaught = false;
+                
+                window.addEventListener('error', function(e) {
+                    errorCaught = true;
+                    log('Global error handler caught: ' + e.message, 'error');
+                    e.preventDefault();
+                });
+                
+                // Trigger an error
+                setTimeout(() => {
+                    throw new Error('Test error for global handler');
+                }, 100);
+                
+                setTimeout(() => {
+                    if (errorCaught) {
+                        addTestResult('Global Error Handler', 'success', 'Error was caught and prevented');
+                    } else {
+                        addTestResult('Global Error Handler', 'error', 'Error was not caught');
+                    }
+                }, 200);
+                
+            } catch (error) {
+                log('Error in test: ' + error.message, 'error');
+            }
+        }
+        
+        // Test promise rejection handler
+        function testPromiseRejection() {
+            try {
+                log('Testing promise rejection handler...');
+                
+                let rejectionCaught = false;
+                
+                window.addEventListener('unhandledrejection', function(e) {
+                    rejectionCaught = true;
+                    log('Promise rejection handler caught: ' + e.reason, 'error');
+                    e.preventDefault();
+                });
+                
+                // Trigger a promise rejection
+                Promise.reject(new Error('Test promise rejection'));
+                
+                setTimeout(() => {
+                    if (rejectionCaught) {
+                        addTestResult('Promise Rejection Handler', 'success', 'Rejection was caught and prevented');
+                    } else {
+                        addTestResult('Promise Rejection Handler', 'error', 'Rejection was not caught');
+                    }
+                }, 100);
+                
+            } catch (error) {
+                log('Error in test: ' + error.message, 'error');
+            }
+        }
+        
+        // Test React error boundary (simulated)
+        function testReactErrorBoundary() {
+            try {
+                log('Testing React error boundary (simulated)...');
+                
+                // Simulate React error boundary behavior
+                const event = new CustomEvent('react-error-boundary', {
+                    detail: {
+                        error: new Error('Test React error'),
+                        errorInfo: { componentStack: 'TestComponent' }
+                    }
+                });
+                
+                window.dispatchEvent(event);
+                
+                addTestResult('React Error Boundary', 'success', 'Error boundary event dispatched');
+                
+            } catch (error) {
+                log('Error in test: ' + error.message, 'error');
+            }
+        }
+        
+        function clearLog() {
+            errorLog.innerHTML = '';
+            testResults.innerHTML = '';
+        }
+        
+        // Initialize
+        log('Error handling test page loaded');
+        log('Ready to test error handling mechanisms');
+    </script>
+</body>
+</html> 

@@ -1,0 +1,1052 @@
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import {
+  Box,
+  VStack,
+  HStack,
+  Text,
+  Heading,
+  Input,
+  Button,
+  useColorModeValue,
+  Container,
+  Badge,
+  Icon,
+  useToast,
+  Grid,
+  Card,
+  CardBody,
+  CardHeader,
+  Progress,
+  Tabs,
+  TabList,
+  TabPanels,
+  Tab,
+  TabPanel,
+  Switch,
+  FormControl,
+  FormLabel,
+  Select,
+  Spinner,
+  Alert,
+  AlertIcon,
+  AlertTitle,
+  AlertDescription,
+  Divider,
+  Flex,
+  IconButton,
+  Tooltip,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  ModalCloseButton,
+  useDisclosure,
+  Textarea,
+  List,
+  ListItem,
+  ListIcon,
+  Stat,
+  StatLabel,
+  StatNumber,
+  StatHelpText,
+  StatArrow,
+} from '@chakra-ui/react';
+import { motion } from 'framer-motion';
+import { 
+  FiSearch, FiFileText, FiDatabase, FiGlobe, FiBarChart2, FiGrid, 
+  FiActivity, FiTrendingUp, FiArrowLeft, FiUpload, FiX, FiSettings,
+  FiCloud, FiBrain, FiZap, FiCheckCircle, FiAlertCircle, FiInfo,
+  FiDownload, FiPlay, FiPause, FiRefresh, FiPlus, FiTrash2
+} from 'react-icons/fi';
+import { FaBrain, FaRocket, FaCrown, FaRobot, FaSearch, FaCloud } from 'react-icons/fa';
+import { enhancedRagService, 
+  EnhancedRAGQueryRequest, 
+  EnhancedRAGQueryResponse, 
+  DocumentSource, 
+  DocumentLoadResult,
+  AIProviderQuery,
+  AIProviderResponse,
+  WebSearchQuery,
+  WebSearchResult,
+  UploadedDocument,
+  DocumentType,
+  EnhancedRAGHealthStatus
+} from '../services/enhancedRagService';
+
+interface EnhancedRAGSystemProps {
+  onBackToDashboard?: () => void;
+}
+
+const EnhancedRAGSystem: React.FC<EnhancedRAGSystemProps> = ({ onBackToDashboard }) => {
+  // State management
+  const [query, setQuery] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [response, setResponse] = useState<EnhancedRAGQueryResponse | null>(null);
+  const [healthStatus, setHealthStatus] = useState<EnhancedRAGHealthStatus | null>(null);
+  const [uploadedDocuments, setUploadedDocuments] = useState<UploadedDocument[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [activeTab, setActiveTab] = useState('query');
+  const [selectedDocumentTypes, setSelectedDocumentTypes] = useState<string[]>([]);
+  const [selectedAIProvider, setSelectedAIProvider] = useState('openai');
+  const [selectedSearchEngine, setSelectedSearchEngine] = useState('google');
+  const [aiProviderQuery, setAiProviderQuery] = useState('');
+  const [webSearchQuery, setWebSearchQuery] = useState('');
+  const [aiProviderResponse, setAiProviderResponse] = useState<AIProviderResponse | null>(null);
+  const [webSearchResults, setWebSearchResults] = useState<WebSearchResult[]>([]);
+  const [documentLoadResults, setDocumentLoadResults] = useState<DocumentLoadResult[]>([]);
+  const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
+  
+  // UI state
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const [useHybridSearch, setUseHybridSearch] = useState(true);
+  const [enableReranking, setEnableReranking] = useState(true);
+  const [maxResults, setMaxResults] = useState(10);
+  const [similarityThreshold, setSimilarityThreshold] = useState(0.5);
+  
+  const toast = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  
+  // Color mode values
+  const bgColor = useColorModeValue('white', 'gray.800');
+  const cardBg = useColorModeValue('white', 'gray.700');
+  const textColor = useColorModeValue('gray.800', 'white');
+  const accentColor = useColorModeValue('blue.500', 'blue.300');
+  const successColor = useColorModeValue('green.500', 'green.300');
+  const errorColor = useColorModeValue('red.500', 'red.300');
+
+  // Load health status on component mount
+  useEffect(() => {
+    loadHealthStatus();
+  }, []);
+
+  const loadHealthStatus = async () => {
+    try {
+      const health = await enhancedRagService.getHealthStatus();
+      setHealthStatus(health);
+    } catch (error) {
+      console.error('Failed to load health status:', error);
+    }
+  };
+
+  const processRAGQuery = useCallback(async (userQuery: string) => {
+    setIsProcessing(true);
+    
+    try {
+      const request: EnhancedRAGQueryRequest = {
+        query: userQuery,
+        max_results: maxResults,
+        similarity_threshold: similarityThreshold,
+        include_metadata: true,
+        use_hybrid_search: useHybridSearch,
+        enable_reranking: enableReranking,
+        document_types: selectedDocumentTypes.length > 0 ? selectedDocumentTypes : undefined,
+      };
+      
+      const result = await enhancedRagService.queryEnhancedRAG(request);
+      setResponse(result);
+      
+      toast({
+        title: 'Query Processed',
+        description: `Retrieved ${result.retrieved_chunks.length} chunks in ${enhancedRagService.formatProcessingTime(result.processing_time_ms)}`,
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+      
+    } catch (error) {
+      console.error('RAG query failed:', error);
+      toast({
+        title: 'Query Failed',
+        description: error instanceof Error ? error.message : 'An error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [maxResults, similarityThreshold, useHybridSearch, enableReranking, selectedDocumentTypes, toast]);
+
+  const handleQuerySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      processRAGQuery(query);
+    }
+  };
+
+  const handleFileUpload = async (files: FileList) => {
+    setIsUploading(true);
+    
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const documentId = `doc_${Date.now()}_${i}`;
+        
+        // Add to uploaded documents list
+        const newDoc: UploadedDocument = {
+          id: documentId,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          status: 'uploading',
+          progress: 0,
+        };
+        
+        setUploadedDocuments(prev => [...prev, newDoc]);
+        
+        // Simulate upload progress
+        for (let progress = 0; progress <= 100; progress += 10) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          setUploadedDocuments(prev => 
+            prev.map(doc => 
+              doc.id === documentId 
+                ? { ...doc, progress, status: progress === 100 ? 'completed' : 'uploading' }
+                : doc
+            )
+          );
+        }
+        
+        // Upload to backend
+        try {
+          const result = await enhancedRagService.uploadDocument(file);
+          setUploadedDocuments(prev => 
+            prev.map(doc => 
+              doc.id === documentId 
+                ? { ...doc, status: 'completed', content: `Document uploaded with ID: ${result.document_id}` }
+                : doc
+            )
+          );
+          
+          toast({
+            title: 'Document Uploaded',
+            description: `${file.name} uploaded successfully`,
+            status: 'success',
+            duration: 3000,
+            isClosable: true,
+          });
+          
+        } catch (error) {
+          setUploadedDocuments(prev => 
+            prev.map(doc => 
+              doc.id === documentId 
+                ? { ...doc, status: 'error' }
+                : doc
+            )
+          );
+          
+          toast({
+            title: 'Upload Failed',
+            description: `Failed to upload ${file.name}`,
+            status: 'error',
+            duration: 3000,
+            isClosable: true,
+          });
+        }
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleAIProviderQuery = async () => {
+    if (!aiProviderQuery.trim()) return;
+    
+    setIsProcessing(true);
+    
+    try {
+      const aiQuery: AIProviderQuery = {
+        provider: selectedAIProvider as any,
+        query: aiProviderQuery,
+        max_tokens: 1000,
+        temperature: 0.7,
+      };
+      
+      const result = await enhancedRagService.queryAIProvider(aiQuery);
+      setAiProviderResponse(result);
+      
+      toast({
+        title: 'AI Provider Query',
+        description: `Response from ${enhancedRagService.getAIProviderLabel(selectedAIProvider)}`,
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+      
+    } catch (error) {
+      console.error('AI provider query failed:', error);
+      toast({
+        title: 'AI Query Failed',
+        description: error instanceof Error ? error.message : 'An error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleWebSearch = async () => {
+    if (!webSearchQuery.trim()) return;
+    
+    setIsProcessing(true);
+    
+    try {
+      const searchQuery: WebSearchQuery = {
+        query: webSearchQuery,
+        search_engine: selectedSearchEngine as any,
+        max_results: 10,
+      };
+      
+      const results = await enhancedRagService.performWebSearch(searchQuery);
+      setWebSearchResults(results);
+      
+      toast({
+        title: 'Web Search',
+        description: `Found ${results.length} results from ${enhancedRagService.getSearchEngineLabel(selectedSearchEngine)}`,
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+      
+    } catch (error) {
+      console.error('Web search failed:', error);
+      toast({
+        title: 'Web Search Failed',
+        description: error instanceof Error ? error.message : 'An error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const loadDocumentsFromSources = async () => {
+    setIsLoadingDocuments(true);
+    
+    try {
+      const sources: DocumentSource[] = [
+        {
+          name: 'Sample Documents',
+          source_type: 'local',
+          path: './sample_documents',
+          metadata: { category: 'sample', priority: 'high' }
+        },
+        {
+          name: 'AI Provider Query',
+          source_type: 'ai_provider',
+          path: 'What are the latest developments in medical AI technology?',
+          metadata: { category: 'ai_query', priority: 'high' },
+          ai_provider: 'openai'
+        },
+        {
+          name: 'Web Search Results',
+          source_type: 'web',
+          path: 'medical AI developments 2024',
+          metadata: { category: 'web', priority: 'low' }
+        }
+      ];
+      
+      const results = await enhancedRagService.loadDocumentsFromSources(sources);
+      setDocumentLoadResults(results);
+      
+      toast({
+        title: 'Documents Loaded',
+        description: `Loaded documents from ${results.length} sources`,
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+      
+    } catch (error) {
+      console.error('Document loading failed:', error);
+      toast({
+        title: 'Document Loading Failed',
+        description: error instanceof Error ? error.message : 'An error occurred',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsLoadingDocuments(false);
+    }
+  };
+
+  const removeDocument = (documentId: string) => {
+    setUploadedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+  };
+
+  const getDocumentTypeIcon = (type: string) => {
+    const category = enhancedRagService.getDocumentTypeCategory(type);
+    switch (category) {
+      case 'text': return FiFileText;
+      case 'image': return FiGrid;
+      case 'audio': return FiActivity;
+      case 'video': return FiPlay;
+      case 'archive': return FiDownload;
+      case 'code': return FiCode;
+      case 'data': return FiDatabase;
+      case 'presentation': return FiBarChart2;
+      default: return FiFileText;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed': return successColor;
+      case 'error': return errorColor;
+      case 'processing': return accentColor;
+      default: return 'gray.500';
+    }
+  };
+
+  return (
+    <Container maxW="container.xl" py={8}>
+      <VStack spacing={8} align="stretch">
+        {/* Header */}
+        <Box>
+          <HStack justify="space-between" align="center">
+            <VStack align="start" spacing={2}>
+              <Heading size="lg" color={textColor}>
+                🚀 Enhanced RAG System
+              </Heading>
+              <Text color="gray.500">
+                Universal Document Processing & AI Integration
+              </Text>
+            </VStack>
+            
+            {onBackToDashboard && (
+              <Button
+                leftIcon={<FiArrowLeft />}
+                variant="outline"
+                onClick={onBackToDashboard}
+              >
+                Back to Dashboard
+              </Button>
+            )}
+          </HStack>
+        </Box>
+
+        {/* Health Status */}
+        {healthStatus && (
+          <Card bg={cardBg}>
+            <CardBody>
+              <Grid templateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap={4}>
+                <Stat>
+                  <StatLabel>Total Documents</StatLabel>
+                  <StatNumber>{healthStatus.total_documents}</StatNumber>
+                  <StatHelpText>
+                    <StatArrow type="increase" />
+                    23.36%
+                  </StatHelpText>
+                </Stat>
+                <Stat>
+                  <StatLabel>Total Chunks</StatLabel>
+                  <StatNumber>{healthStatus.total_chunks}</StatNumber>
+                  <StatHelpText>
+                    <StatArrow type="increase" />
+                    12.5%
+                  </StatHelpText>
+                </Stat>
+                <Stat>
+                  <StatLabel>Cache Hit Rate</StatLabel>
+                  <StatNumber>{(healthStatus.cache_hit_rate * 100).toFixed(1)}%</StatNumber>
+                  <StatHelpText>
+                    <StatArrow type="increase" />
+                    8.2%
+                  </StatHelpText>
+                </Stat>
+                <Stat>
+                  <StatLabel>Avg Query Time</StatLabel>
+                  <StatNumber>{enhancedRagService.formatProcessingTime(healthStatus.avg_query_time_ms)}</StatNumber>
+                  <StatHelpText>
+                    <StatArrow type="decrease" />
+                    15.3%
+                  </StatHelpText>
+                </Stat>
+              </Grid>
+            </CardBody>
+          </Card>
+        )}
+
+        {/* Main Interface */}
+        <Tabs value={activeTab} onChange={(value) => setActiveTab(value)}>
+          <TabList>
+            <Tab>
+              <HStack>
+                <FiSearch />
+                <Text>RAG Query</Text>
+              </HStack>
+            </Tab>
+            <Tab>
+              <HStack>
+                <FiUpload />
+                <Text>Document Upload</Text>
+              </HStack>
+            </Tab>
+            <Tab>
+              <HStack>
+                <FaRobot />
+                <Text>AI Providers</Text>
+              </HStack>
+            </Tab>
+            <Tab>
+              <HStack>
+                <FaSearch />
+                <Text>Web Search</Text>
+              </HStack>
+            </Tab>
+            <Tab>
+              <HStack>
+                <FiDatabase />
+                <Text>Document Sources</Text>
+              </HStack>
+            </Tab>
+            <Tab>
+              <HStack>
+                <FiSettings />
+                <Text>Settings</Text>
+              </HStack>
+            </Tab>
+          </TabList>
+
+          <TabPanels>
+            {/* RAG Query Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <form onSubmit={handleQuerySubmit} style={{ width: '100%' }}>
+                  <VStack spacing={4}>
+                    <FormControl>
+                      <Input
+                        placeholder="Ask anything about your documents..."
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        size="lg"
+                        disabled={isProcessing}
+                      />
+                    </FormControl>
+                    
+                    <HStack spacing={4}>
+                      <Button
+                        type="submit"
+                        colorScheme="blue"
+                        leftIcon={<FiSearch />}
+                        isLoading={isProcessing}
+                        loadingText="Processing..."
+                        size="lg"
+                      >
+                        Search
+                      </Button>
+                      
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
+                        leftIcon={<FiSettings />}
+                      >
+                        Advanced Options
+                      </Button>
+                    </HStack>
+                  </VStack>
+                </form>
+
+                {/* Advanced Options */}
+                {showAdvancedOptions && (
+                  <Card bg={cardBg} w="100%">
+                    <CardBody>
+                      <Grid templateColumns="repeat(auto-fit, minmax(250px, 1fr))" gap={4}>
+                        <FormControl>
+                          <FormLabel>Document Types</FormLabel>
+                          <Select
+                            multiple
+                            value={selectedDocumentTypes}
+                            onChange={(e) => setSelectedDocumentTypes(Array.from(e.target.selectedOptions, option => option.value))}
+                          >
+                            {enhancedRagService.getAvailableDocumentTypes().map(docType => (
+                              <option key={docType.value} value={docType.value}>
+                                {docType.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </FormControl>
+                        
+                        <FormControl>
+                          <FormLabel>Max Results</FormLabel>
+                          <Input
+                            type="number"
+                            value={maxResults}
+                            onChange={(e) => setMaxResults(Number(e.target.value))}
+                            min={1}
+                            max={50}
+                          />
+                        </FormControl>
+                        
+                        <FormControl>
+                          <FormLabel>Similarity Threshold</FormLabel>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            value={similarityThreshold}
+                            onChange={(e) => setSimilarityThreshold(Number(e.target.value))}
+                            min={0}
+                            max={1}
+                          />
+                        </FormControl>
+                        
+                        <FormControl display="flex" alignItems="center">
+                          <FormLabel mb="0">Hybrid Search</FormLabel>
+                          <Switch
+                            isChecked={useHybridSearch}
+                            onChange={(e) => setUseHybridSearch(e.target.checked)}
+                          />
+                        </FormControl>
+                        
+                        <FormControl display="flex" alignItems="center">
+                          <FormLabel mb="0">Enable Reranking</FormLabel>
+                          <Switch
+                            isChecked={enableReranking}
+                            onChange={(e) => setEnableReranking(e.target.checked)}
+                          />
+                        </FormControl>
+                      </Grid>
+                    </CardBody>
+                  </Card>
+                )}
+
+                {/* Response Display */}
+                {response && (
+                  <Card bg={cardBg} w="100%">
+                    <CardHeader>
+                      <HStack justify="space-between">
+                        <Heading size="md">Response</Heading>
+                        <HStack spacing={4}>
+                          <Badge colorScheme="green">
+                            Confidence: {enhancedRagService.formatConfidenceScore(response.confidence_score)}
+                          </Badge>
+                          <Badge colorScheme="blue">
+                            Time: {enhancedRagService.formatProcessingTime(response.processing_time_ms)}
+                          </Badge>
+                          <Badge colorScheme="purple">
+                            Chunks: {response.retrieved_chunks.length}
+                          </Badge>
+                        </HStack>
+                      </HStack>
+                    </CardHeader>
+                    <CardBody>
+                      <VStack spacing={4} align="stretch">
+                        <Text fontSize="lg">{response.response}</Text>
+                        
+                        {response.sources_used.length > 0 && (
+                          <Box>
+                            <Text fontWeight="bold" mb={2}>Sources:</Text>
+                            <List spacing={2}>
+                              {response.sources_used.slice(0, 5).map((source, index) => (
+                                <ListItem key={index}>
+                                  <ListIcon as={FiCheckCircle} color="green.500" />
+                                  {source}
+                                </ListItem>
+                              ))}
+                            </List>
+                          </Box>
+                        )}
+                      </VStack>
+                    </CardBody>
+                  </Card>
+                )}
+              </VStack>
+            </TabPanel>
+
+            {/* Document Upload Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <Card bg={cardBg} w="100%">
+                  <CardBody>
+                    <VStack spacing={4}>
+                      <Box
+                        border="2px dashed"
+                        borderColor="gray.300"
+                        borderRadius="md"
+                        p={8}
+                        textAlign="center"
+                        cursor="pointer"
+                        _hover={{ borderColor: accentColor }}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <VStack spacing={4}>
+                          <Icon as={FiUpload} boxSize={8} color="gray.400" />
+                          <Text fontSize="lg" fontWeight="bold">
+                            Drop files here or click to upload
+                          </Text>
+                          <Text color="gray.500">
+                            Supports any document type: PDF, DOCX, Images, Audio, Video, Code, etc.
+                          </Text>
+                        </VStack>
+                      </Box>
+                      
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                        style={{ display: 'none' }}
+                      />
+                      
+                      <Button
+                        colorScheme="blue"
+                        leftIcon={<FiUpload />}
+                        onClick={() => fileInputRef.current?.click()}
+                        isLoading={isUploading}
+                        loadingText="Uploading..."
+                      >
+                        Select Files
+                      </Button>
+                    </VStack>
+                  </CardBody>
+                </Card>
+
+                {/* Uploaded Documents */}
+                {uploadedDocuments.length > 0 && (
+                  <Card bg={cardBg} w="100%">
+                    <CardHeader>
+                      <Heading size="md">Uploaded Documents</Heading>
+                    </CardHeader>
+                    <CardBody>
+                      <VStack spacing={4}>
+                        {uploadedDocuments.map((doc) => (
+                          <HStack key={doc.id} w="100%" justify="space-between" p={4} bg="gray.50" borderRadius="md">
+                            <HStack spacing={4}>
+                              <Icon as={getDocumentTypeIcon(doc.type)} color={getStatusColor(doc.status)} />
+                              <VStack align="start" spacing={1}>
+                                <Text fontWeight="bold">{doc.name}</Text>
+                                <Text fontSize="sm" color="gray.500">
+                                  {(doc.size / 1024 / 1024).toFixed(2)} MB
+                                </Text>
+                              </VStack>
+                            </HStack>
+                            
+                            <HStack spacing={2}>
+                              {doc.status === 'uploading' && (
+                                <Progress value={doc.progress} size="sm" w="100px" />
+                              )}
+                              <Badge colorScheme={doc.status === 'completed' ? 'green' : doc.status === 'error' ? 'red' : 'blue'}>
+                                {doc.status}
+                              </Badge>
+                              <IconButton
+                                aria-label="Remove document"
+                                icon={<FiTrash2 />}
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeDocument(doc.id)}
+                              />
+                            </HStack>
+                          </HStack>
+                        ))}
+                      </VStack>
+                    </CardBody>
+                  </Card>
+                )}
+              </VStack>
+            </TabPanel>
+
+            {/* AI Providers Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <Card bg={cardBg} w="100%">
+                  <CardHeader>
+                    <Heading size="md">AI Provider Queries</Heading>
+                  </CardHeader>
+                  <CardBody>
+                    <VStack spacing={4}>
+                      <FormControl>
+                        <FormLabel>AI Provider</FormLabel>
+                        <Select
+                          value={selectedAIProvider}
+                          onChange={(e) => setSelectedAIProvider(e.target.value)}
+                        >
+                          {enhancedRagService.getAvailableAIProviders().map(provider => (
+                            <option key={provider.value} value={provider.value}>
+                              {provider.label} - {provider.description}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      
+                      <FormControl>
+                        <FormLabel>Query</FormLabel>
+                        <Textarea
+                          placeholder="Ask the AI provider a question..."
+                          value={aiProviderQuery}
+                          onChange={(e) => setAiProviderQuery(e.target.value)}
+                          rows={4}
+                        />
+                      </FormControl>
+                      
+                      <Button
+                        colorScheme="purple"
+                        leftIcon={<FaRobot />}
+                        onClick={handleAIProviderQuery}
+                        isLoading={isProcessing}
+                        loadingText="Querying..."
+                      >
+                        Query AI Provider
+                      </Button>
+                    </VStack>
+                  </CardBody>
+                </Card>
+
+                {/* AI Provider Response */}
+                {aiProviderResponse && (
+                  <Card bg={cardBg} w="100%">
+                    <CardHeader>
+                      <HStack justify="space-between">
+                        <Heading size="md">AI Provider Response</Heading>
+                        <Badge colorScheme="purple">
+                          {enhancedRagService.getAIProviderLabel(aiProviderResponse.provider)}
+                        </Badge>
+                      </HStack>
+                    </CardHeader>
+                    <CardBody>
+                      <VStack spacing={4} align="stretch">
+                        <Text fontSize="lg">{aiProviderResponse.content}</Text>
+                        
+                        <HStack spacing={4}>
+                          {aiProviderResponse.model && (
+                            <Badge colorScheme="blue">Model: {aiProviderResponse.model}</Badge>
+                          )}
+                          {aiProviderResponse.tokens_used && (
+                            <Badge colorScheme="green">Tokens: {aiProviderResponse.tokens_used}</Badge>
+                          )}
+                          {aiProviderResponse.latency_ms && (
+                            <Badge colorScheme="orange">Latency: {aiProviderResponse.latency_ms}ms</Badge>
+                          )}
+                        </HStack>
+                      </VStack>
+                    </CardBody>
+                  </Card>
+                )}
+              </VStack>
+            </TabPanel>
+
+            {/* Web Search Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <Card bg={cardBg} w="100%">
+                  <CardHeader>
+                    <Heading size="md">Web Search</Heading>
+                  </CardHeader>
+                  <CardBody>
+                    <VStack spacing={4}>
+                      <FormControl>
+                        <FormLabel>Search Engine</FormLabel>
+                        <Select
+                          value={selectedSearchEngine}
+                          onChange={(e) => setSelectedSearchEngine(e.target.value)}
+                        >
+                          {enhancedRagService.getAvailableSearchEngines().map(engine => (
+                            <option key={engine.value} value={engine.value}>
+                              {engine.label} - {engine.description}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      
+                      <FormControl>
+                        <FormLabel>Search Query</FormLabel>
+                        <Input
+                          placeholder="Enter your search query..."
+                          value={webSearchQuery}
+                          onChange={(e) => setWebSearchQuery(e.target.value)}
+                        />
+                      </FormControl>
+                      
+                      <Button
+                        colorScheme="green"
+                        leftIcon={<FaSearch />}
+                        onClick={handleWebSearch}
+                        isLoading={isProcessing}
+                        loadingText="Searching..."
+                      >
+                        Search Web
+                      </Button>
+                    </VStack>
+                  </CardBody>
+                </Card>
+
+                {/* Web Search Results */}
+                {webSearchResults.length > 0 && (
+                  <Card bg={cardBg} w="100%">
+                    <CardHeader>
+                      <Heading size="md">Search Results</Heading>
+                    </CardHeader>
+                    <CardBody>
+                      <VStack spacing={4}>
+                        {webSearchResults.map((result, index) => (
+                          <Box key={index} p={4} bg="gray.50" borderRadius="md" w="100%">
+                            <VStack align="start" spacing={2}>
+                              <Text fontWeight="bold" color="blue.500">
+                                <a href={result.link} target="_blank" rel="noopener noreferrer">
+                                  {result.title}
+                                </a>
+                              </Text>
+                              <Text fontSize="sm">{result.snippet}</Text>
+                              <HStack spacing={2}>
+                                <Badge colorScheme="gray">{result.source}</Badge>
+                                <Text fontSize="xs" color="gray.500">{result.link}</Text>
+                              </HStack>
+                            </VStack>
+                          </Box>
+                        ))}
+                      </VStack>
+                    </CardBody>
+                  </Card>
+                )}
+              </VStack>
+            </TabPanel>
+
+            {/* Document Sources Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <Card bg={cardBg} w="100%">
+                  <CardHeader>
+                    <HStack justify="space-between">
+                      <Heading size="md">Document Sources</Heading>
+                      <Button
+                        colorScheme="blue"
+                        leftIcon={<FiRefresh />}
+                        onClick={loadDocumentsFromSources}
+                        isLoading={isLoadingDocuments}
+                        loadingText="Loading..."
+                      >
+                        Load Documents
+                      </Button>
+                    </HStack>
+                  </CardHeader>
+                  <CardBody>
+                    <VStack spacing={4}>
+                      <Alert status="info">
+                        <AlertIcon />
+                        <Box>
+                          <AlertTitle>Document Sources Available!</AlertTitle>
+                          <AlertDescription>
+                            Load documents from multiple sources: Local files, Cloud storage, Web search, and AI providers.
+                          </AlertDescription>
+                        </Box>
+                      </Alert>
+                    </VStack>
+                  </CardBody>
+                </Card>
+
+                {/* Document Load Results */}
+                {documentLoadResults.length > 0 && (
+                  <Card bg={cardBg} w="100%">
+                    <CardHeader>
+                      <Heading size="md">Load Results</Heading>
+                    </CardHeader>
+                    <CardBody>
+                      <VStack spacing={4}>
+                        {documentLoadResults.map((result, index) => (
+                          <Box key={index} p={4} bg="gray.50" borderRadius="md" w="100%">
+                            <HStack justify="space-between">
+                              <VStack align="start" spacing={2}>
+                                <Text fontWeight="bold">{result.source_name}</Text>
+                                <Text fontSize="sm" color="gray.500">
+                                  Type: {result.source_type}
+                                </Text>
+                                <HStack spacing={4}>
+                                  <Badge colorScheme={result.success ? 'green' : 'red'}>
+                                    {result.success ? 'Success' : 'Failed'}
+                                  </Badge>
+                                  <Text fontSize="sm">
+                                    Documents: {result.documents_added} | Chunks: {result.chunks_created}
+                                  </Text>
+                                  <Text fontSize="sm">
+                                    Time: {enhancedRagService.formatProcessingTime(result.processing_time_ms)}
+                                  </Text>
+                                </HStack>
+                              </VStack>
+                              
+                              {!result.success && (
+                                <Alert status="error" maxW="300px">
+                                  <AlertIcon />
+                                  <AlertDescription>{result.error_message}</AlertDescription>
+                                </Alert>
+                              )}
+                            </HStack>
+                          </Box>
+                        ))}
+                      </VStack>
+                    </CardBody>
+                  </Card>
+                )}
+              </VStack>
+            </TabPanel>
+
+            {/* Settings Tab */}
+            <TabPanel>
+              <VStack spacing={6}>
+                <Card bg={cardBg} w="100%">
+                  <CardHeader>
+                    <Heading size="md">System Settings</Heading>
+                  </CardHeader>
+                  <CardBody>
+                    <VStack spacing={6}>
+                      <Grid templateColumns="repeat(auto-fit, minmax(300px, 1fr))" gap={6} w="100%">
+                        <VStack align="start" spacing={4}>
+                          <Heading size="sm">Search Settings</Heading>
+                          <FormControl display="flex" alignItems="center">
+                            <FormLabel mb="0">Enable Hybrid Search</FormLabel>
+                            <Switch
+                              isChecked={useHybridSearch}
+                              onChange={(e) => setUseHybridSearch(e.target.checked)}
+                            />
+                          </FormControl>
+                          <FormControl display="flex" alignItems="center">
+                            <FormLabel mb="0">Enable Reranking</FormLabel>
+                            <Switch
+                              isChecked={enableReranking}
+                              onChange={(e) => setEnableReranking(e.target.checked)}
+                            />
+                          </FormControl>
+                        </VStack>
+                        
+                        <VStack align="start" spacing={4}>
+                          <Heading size="sm">Performance Settings</Heading>
+                          <FormControl>
+                            <FormLabel>Max Results</FormLabel>
+                            <Input
+                              type="number"
+                              value={maxResults}
+                              onChange={(e) => setMaxResults(Number(e.target.value))}
+                              min={1}
+                              max={50}
+                            />
+                          </FormControl>
+                          <FormControl>
+                            <FormLabel>Similarity Threshold</FormLabel>
+                            <Input
+                              type="number"
+                              step="0.1"
+                              value={similarityThreshold}
+                              onChange={(e) => setSimilarityThreshold(Number(e.target.value))}
+                              min={0}
+                              max={1}
+                            />
+                          </FormControl>
+                        </VStack>
+                      </Grid>
+                    </VStack>
+                  </CardBody>
+                </Card>
+              </VStack>
+            </TabPanel>
+          </TabPanels>
+        </Tabs>
+      </VStack>
+    </Container>
+  );
+};
+
+export default EnhancedRAGSystem;

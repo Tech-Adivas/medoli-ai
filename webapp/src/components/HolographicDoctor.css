@@ -1,0 +1,572 @@
+.holographic-doctor {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+  min-height: 100vh;
+  color: white;
+}
+
+.hologram-container {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+  margin-bottom: 40px;
+}
+
+.hologram-stage {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 30px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hologram-stage::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(45deg, transparent 30%, rgba(0, 255, 255, 0.1) 50%, transparent 70%);
+  animation: hologram-scan 3s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes hologram-scan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.active-session {
+  width: 100%;
+  text-align: center;
+}
+
+.doctor-hologram {
+  margin-bottom: 30px;
+}
+
+.hologram-avatar {
+  font-size: 120px;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5));
+  animation: hologram-float 3s ease-in-out infinite;
+}
+
+@keyframes hologram-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.hologram-info h3 {
+  font-size: 2rem;
+  margin: 0 0 10px 0;
+  color: #00ffff;
+  text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+}
+
+.hologram-info p {
+  font-size: 1.2rem;
+  margin: 0 0 20px 0;
+  opacity: 0.8;
+}
+
+.session-status {
+  display: inline-block;
+}
+
+.status-indicator {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-indicator.active {
+  background: linear-gradient(45deg, #00ff00, #00cc00);
+  color: white;
+  box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+}
+
+.status-indicator.connecting {
+  background: linear-gradient(45deg, #ffaa00, #ff8800);
+  color: white;
+  box-shadow: 0 0 15px rgba(255, 170, 0, 0.3);
+}
+
+.procedure-overlay {
+  background: rgba(0, 255, 255, 0.1);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.procedure-overlay h4 {
+  margin: 0 0 15px 0;
+  color: #00ffff;
+}
+
+.procedure-progress {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00ffff, #0080ff);
+  border-radius: 4px;
+  animation: progress-pulse 2s ease-in-out infinite;
+}
+
+@keyframes progress-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.session-controls {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.control-btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.control-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.control-btn.recording {
+  background: linear-gradient(45deg, #ff0000, #cc0000);
+  border-color: #ff0000;
+  animation: recording-pulse 1s ease-in-out infinite;
+}
+
+@keyframes recording-pulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 0, 0, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(255, 0, 0, 0.6); }
+}
+
+.control-btn.danger {
+  background: linear-gradient(45deg, #ff4444, #cc0000);
+  border-color: #ff4444;
+}
+
+.connection-prompt {
+  text-align: center;
+}
+
+.hologram-placeholder {
+  opacity: 0.6;
+}
+
+.placeholder-avatar {
+  font-size: 80px;
+  margin-bottom: 20px;
+  filter: grayscale(1);
+}
+
+.hologram-placeholder h3 {
+  font-size: 1.5rem;
+  margin: 0 0 10px 0;
+  color: #888;
+}
+
+.hologram-placeholder p {
+  color: #666;
+}
+
+.session-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.metric {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.metric-label {
+  display: block;
+  font-size: 12px;
+  opacity: 0.7;
+  margin-bottom: 5px;
+}
+
+.metric-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.doctor-selection {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 25px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 30px;
+}
+
+.doctor-selection h3 {
+  margin: 0 0 20px 0;
+  font-size: 1.3rem;
+  color: #00ffff;
+}
+
+.doctors-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.doctor-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 15px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.doctor-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 255, 255, 0.3);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.doctor-avatar {
+  font-size: 40px;
+  margin-bottom: 15px;
+}
+
+.doctor-info h4 {
+  margin: 0 0 5px 0;
+  font-size: 1.1rem;
+  color: #00ffff;
+}
+
+.specialty {
+  margin: 0 0 10px 0;
+  opacity: 0.8;
+  font-size: 14px;
+}
+
+.doctor-stats {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.rating,
+.experience {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.expertise-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.expertise-tag {
+  padding: 4px 8px;
+  background: rgba(0, 255, 255, 0.2);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  border-radius: 12px;
+  font-size: 11px;
+  color: #00ffff;
+}
+
+.connect-btn {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(45deg, #00ffff, #0080ff);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.connect-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(0, 255, 255, 0.3);
+}
+
+.connect-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.procedures-section {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 25px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 30px;
+}
+
+.procedures-section h3 {
+  margin: 0 0 20px 0;
+  font-size: 1.3rem;
+  color: #00ffff;
+}
+
+.procedures-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.procedure-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 15px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.procedure-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 255, 255, 0.3);
+}
+
+.procedure-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.procedure-header h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #00ffff;
+}
+
+.complexity-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: white;
+}
+
+.procedure-description {
+  margin: 0 0 15px 0;
+  opacity: 0.8;
+  line-height: 1.5;
+}
+
+.procedure-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.detail-label {
+  opacity: 0.7;
+}
+
+.detail-value {
+  font-weight: 600;
+  color: #00ffff;
+}
+
+.requirements h5 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: #00ffff;
+}
+
+.requirements ul {
+  margin: 0 0 15px 0;
+  padding-left: 20px;
+}
+
+.requirements li {
+  margin-bottom: 5px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.start-procedure-btn {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(45deg, #00ff00, #00cc00);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.start-procedure-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(0, 255, 0, 0.3);
+}
+
+.start-procedure-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #666;
+}
+
+.session-notes {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+  padding: 25px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.session-notes h3 {
+  margin: 0 0 20px 0;
+  font-size: 1.3rem;
+  color: #00ffff;
+}
+
+.notes-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: white;
+  font-family: inherit;
+  resize: vertical;
+  margin-bottom: 20px;
+}
+
+.notes-textarea:focus {
+  outline: none;
+  border-color: #00ffff;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+}
+
+.notes-textarea::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.notes-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.action-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .hologram-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .holographic-doctor {
+    padding: 15px;
+  }
+  
+  .hologram-avatar {
+    font-size: 80px;
+  }
+  
+  .hologram-info h3 {
+    font-size: 1.5rem;
+  }
+  
+  .session-controls {
+    flex-direction: column;
+  }
+  
+  .control-btn {
+    width: 100%;
+  }
+  
+  .procedure-details {
+    grid-template-columns: 1fr;
+  }
+  
+  .notes-actions {
+    flex-direction: column;
+  }
+  
+  .action-btn {
+    width: 100%;
+  }
+}
+
+/* Holographic effects */
+.hologram-stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 0%, rgba(0, 255, 255, 0.05) 100%);
+  pointer-events: none;
+}

@@ -1,6 +1,40 @@
-# Minimal requirements for development (compatible versions)
-fastapi==0.95.2
-uvicorn==0.22.0
-pydantic==1.10.13
-email-validator==2.0.0
-python-multipart==0.0.6 
+# Core Web Framework
+fastapi==0.104.1
+uvicorn==0.24.0
+websockets==12.0
+python-multipart==0.0.6
+
+# Security & Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+cryptography==45.0.4
+
+# Configuration & Environment
+python-dotenv==1.0.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.23
+alembic==1.12.1
+
+# AI/ML Libraries (minimal)
+openai==1.3.7
+anthropic==0.7.8
+numpy==1.24.3
+pillow==10.1.0
+
+# Speech Processing
+speechrecognition==3.10.0
+pydub==0.25.1
+
+# Utilities
+requests==2.31.0
+aiohttp==3.9.1
+python-dateutil==2.8.2
+structlog==23.2.0
+
+# Testing
+pytest==7.4.3
+httpx==0.25.2 

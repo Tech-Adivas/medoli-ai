@@ -1,0 +1,21 @@
+{
+  "name": "Medora AI Healthcare Assistant",
+  "short_name": "Medora AI",
+  "description": "AI-First Healthcare Assistant with Real-time Conversations",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1C7EFE",
+  "icons": [
+    {
+      "src": "/static/logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+} 
