@@ -1,0 +1,44 @@
+{
+  "name": "stationery-wholesale-app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "lint": "eslint ./src --ext .ts,.tsx",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^14.0.0",
+    "@react-navigation/native": "^7.0.0",
+    "@tanstack/react-query": "^5.24.9",
+    "expo": "~51.0.0",
+    "expo-router": "^3.5.10",
+    "expo-status-bar": "~1.12.1",
+    "react": "18.2.0",
+    "react-native": "0.74.1",
+    "react-native-gesture-handler": "^2.15.1",
+    "react-native-reanimated": "^3.8.0",
+    "react-native-safe-area-context": "^4.10.0",
+    "react-native-screens": "^3.31.1",
+    "zustand": "^4.5.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.24.0",
+    "@types/react": "18.2.43",
+    "@types/react-native": "0.73.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.1",
+    "@typescript-eslint/parser": "^6.19.1",
+    "babel-jest": "^29.7.0",
+    "babel-preset-expo": "^10.0.0",
+    "eslint": "^8.56.0",
+    "eslint-config-universe": "^12.1.0",
+    "eslint-plugin-react": "^7.33.2",
+    "jest": "^29.7.0",
+    "jest-expo": "^51.0.0",
+    "typescript": "^5.3.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "techadivas-bizs",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Workspace for TechAdivas Bizs multi-app ecosystem.",
+  "scripts": {
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "start:backend": "pnpm --filter @techadivas/backend start:dev",
+    "start:stationery-wholesale": "pnpm --filter stationery-wholesale-app start",
+    "start:stationery-retail": "pnpm --filter stationery-retail-app start",
+    "start:grocery-wholesale": "pnpm --filter grocery-wholesale-app start",
+    "start:grocery-retail": "pnpm --filter grocery-retail-app start",
+    "start:hub": "pnpm --filter omnichannel-hub-app start"
+  }
+}
